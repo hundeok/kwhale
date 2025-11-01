@@ -1,0 +1,34 @@
+version: 1
+pack_id: headerquotes_trading_ru
+locale: ru
+quotes:
+  - { id: "trading:plan:plan_the_trade", text: "Планируй сделку, торгуй по плану.", author: "", weight: 95, tags: [trading, planning] }
+  - { id: "trading:risk:survive_first", text: "Сначала выживи.", author: "", weight: 94, tags: [trading, risk] }
+  - { id: "trading:edge:trade_your_edge", text: "Торгуй свое преимущество, а не чужое.", author: "", weight: 93, tags: [trading, edge] }
+  - { id: "trading:setup:only_high_quality", text: "Торгуй только качественные сетапы.", author: "", weight: 92, tags: [trading, setup] }
+  - { id: "trading:execution:wait_for_signal", text: "Дождись сигнала.", author: "", weight: 92, tags: [trading, execution] }
+  - { id: "trading:risk:cut_losses_fast", text: "Режь убытки быстро, без колебаний.", author: "", weight: 91, tags: [trading, risk] }
+  - { id: "trading:let:let_winners_run", text: "Дай прибыли расти.", author: "", weight: 91, tags: [trading, trend] }
+  - { id: "trading:sizing:size_is_edge", text: "Размер позиции — это твое преимущество.", author: "", weight: 90, tags: [trading, sizing] }
+  - { id: "trading:journal:journal_builds_alpha", text: "Журнал создает альфу.", author: "", weight: 90, tags: [trading, journal] }
+  - { id: "trading:discipline:trade_less_better", text: "Торгуй реже, но лучше.", author: "", weight: 90, tags: [trading, discipline] }
+  - { id: "trading:liquidity:respect_liquidity", text: "Уважай ликвидность.", author: "", weight: 89, tags: [trading, liquidity] }
+  - { id: "trading:trend:ride_the_trend", text: "Тренд важнее прогноза.", author: "", weight: 89, tags: [trading, trend] }
+  - { id: "trading:news:beware_news", text: "Не поддавайся новостям.", author: "", weight: 89, tags: [trading, news] }
+  - { id: "trading:setup:avoid_meh_setups", text: "Отвергай посредственные сетапы.", author: "", weight: 88, tags: [trading, setup] }
+  - { id: "trading:risk:respect_volatility", text: "Не забывай о волатильности.", author: "", weight: 88, tags: [trading, volatility] }
+  - { id: "trading:review:one_change_each_cycle", text: "Меняй только одно за раз.", author: "", weight: 88, tags: [trading, review] }
+  - { id: "trading:execution:never_chase", text: "Никогда не догоняй.", author: "", weight: 87, tags: [trading, execution] }
+  - { id: "trading:patience:cash_is_position", text: "Кэш — это тоже позиция.", author: "", weight: 87, tags: [trading, patience] }
+  - { id: "trading:macro:respect_regime_change", text: "Уважай смену режима.", author: "", weight: 87, tags: [trading, macro] }
+  - { id: "trading:setup:trade_your_playbook", text: "Исполняй только свой план.", author: "", weight: 87, tags: [trading, setup] }
+  - { id: "trading:process:process_over_outcome", text: "Процесс важнее результата.", author: "", weight: 86, tags: [trading, process] }
+  - { id: "trading:review:tag_trades", text: "Ставь теги на свои сделки.", author: "", weight: 86, tags: [trading, review] }
+  - { id: "trading:emotion:trade_calm", text: "Спокойствие — это преимущество.", author: "", weight: 86, tags: [trading, emotion] }
+  - { id: "trading:prep:prepare_when_calm", text: "Готовься в спокойное время.", author: "", weight: 86, tags: [trading, prep] }
+  - { id: "trading:risk:position_size_by_risk", text: "Размер позиции определяется риском.", author: "", weight: 85, tags: [trading, sizing] }
+  - { id: "trading:edge:know_your_numbers", text: "Твои цифры — твое преимущество.", author: "", weight: 85, tags: [trading, stats] }
+  - { id: "trading:setup:entry_exit_defined", text: "Сначала определи вход и выход.", author: "", weight: 85, tags: [trading, setup] }
+  - { id: "trading:risk:risk_is_price", text: "Риск — это плата за обучение.", author: "", weight: 85, tags: [trading, risk] }
+  - { id: "trading:liquidity:avoid_illiquid", text: "Неликвидность — это риск.", author: "", weight: 84, tags: [trading, liquidity] }
+  - { id: "trading:review:postmortem_culture", text: "Разборы полетов способствуют росту.", author: "", weight: 84, tags: [trading, review] }

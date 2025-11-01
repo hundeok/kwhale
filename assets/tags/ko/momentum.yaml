@@ -1,0 +1,14 @@
+version: 1
+pack_id: momentum_ko_v1
+locale: ko
+tags:
+  thesis:
+    - { id: "thesis:momo:trend_cont", text: "추세 지속 구간", weight: 72, group: "pattern" }
+    - { id: "thesis:momo:leader_follows", text: "리더 종목 추종", weight: 68, group: "sector" }
+  action:
+    - { id: "action:momo:buy_break", text: "돌파 매수", weight: 74, group: "entry" }
+    - { id: "action:momo:buy_pull_to_ma", text: "이평 눌림 매수", weight: 70, group: "entry" }
+    - { id: "action:momo:trail_stop", text: "트레일링 스탑", weight: 70, group: "exit" }
+  horizon:
+    - { id: "horizon:momo:intraday_hold", text: "당일 유지", weight: 66, group: "time" }
+    - { id: "horizon:momo:3_7d", text: "3~7일", weight: 62, group: "time" }

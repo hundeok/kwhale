@@ -1,0 +1,42 @@
+version: 1
+pack_id: base_ko_v1
+locale: ko
+category_order: [situation, thesis, horizon, action, psychology, custom]
+tags:
+  situation:
+    - { id: "situation:range:fewdays_sideways", text: "며칠간 쨰리던", weight: 74, quickpick: true, group: "pattern" }
+    - { id: "situation:gap:gap_up", text: "갭상승 출발", weight: 62, group: "pattern" }
+    - { id: "situation:gap:gap_down", text: "갭하락 출발", weight: 60, group: "pattern" }
+    - { id: "situation:volume:noticeable_rise", text: "거래량 유의미 증가", weight: 61, group: "liquidity" }
+    - { id: "situation:market:money_to_korea", text: "돈이 국장으로 가는 듯?", weight: 66, group: "flow" }
+    - { id: "situation:theme:rotation_in", text: "섹터 로테이션 유입", weight: 63, group: "sector" }
+
+  thesis:
+    - { id: "thesis:mr:overdrop", text: "과대낙폭 후 되돌림 기대", weight: 84, quickpick: true, group: "pattern" }
+    - { id: "thesis:momo:breakout_cont", text: "상승 돌파 지속 가정", weight: 80, quickpick: true, group: "pattern" }
+    - { id: "thesis:news:headline_pop", text: "헤드라인 모멘텀 단기", weight: 66, group: "news" }
+    - { id: "thesis:macro:risk_on", text: "리스크온 기조", weight: 64, group: "macro" }
+    - { id: "thesis:macro:risk_off", text: "리스크오프 분위기", weight: 64, group: "macro" }
+
+  horizon:
+    - { id: "horizon:intraday", text: "당일", weight: 72, quickpick: true, group: "time" }
+    - { id: "horizon:2w", text: "2주 스윙", weight: 82, quickpick: true, group: "time" }
+    - { id: "horizon:1_3m", text: "1~3개월", weight: 66, group: "time" }
+    - { id: "horizon:position", text: "포지션(수주~)", weight: 58, group: "time" }
+
+  action:
+    - { id: "action:buy:buy_dip", text: "저점 매수", weight: 78, quickpick: true, group: "entry" }
+    - { id: "action:buy:chase", text: "추격 매수", weight: 44, group: "entry" }
+    - { id: "action:scale:scale_in", text: "분할 매수", weight: 74, group: "sizing" }
+    - { id: "action:scale:scale_out", text: "분할 매도", weight: 70, group: "exit" }
+    - { id: "action:exit:take_profit", text: "익절", weight: 70, group: "exit" }
+    - { id: "action:exit:stop_loss", text: "손절", weight: 76, group: "risk" }
+
+  psychology:
+    - { id: "psych:guard:revenge", text: "복수매매 경계", weight: 92, quickpick: true, group: "discipline" }
+    - { id: "psych:guard:fomo", text: "FOMO 경계", weight: 88, group: "discipline" }
+    - { id: "psych:state:calm", text: "침착 유지", weight: 72, group: "discipline" }
+    - { id: "psych:plan:stick_to_plan", text: "플랜 고수", weight: 74, group: "discipline" }
+
+  custom:
+    - { id: "custom:preset:open_playbook", text: "나만의 플레이북 적용", weight: 60, group: "meta" }

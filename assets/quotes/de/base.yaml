@@ -1,0 +1,451 @@
+version: 1
+pack_id: headerquotes_base_de
+locale: de
+quotes:
+  - { id: "stoic:consistency:consistency_beats", text: "Beständigkeit schlägt Intensität.", author: "", weight: 95, tags: [stoic, discipline] }
+  - { id: "ops:craft:slow_is_smooth", text: "Langsam ist geschmeidig, und geschmeidig ist schnell.", author: "", weight: 93, tags: [ops, craft] }
+  - { id: "trade:discipline:edge_by_discipline", text: "Ein Vorteil wird durch Disziplin geschmiedet.", author: "", weight: 92, tags: [trade, discipline] }
+  - { id: "life:priority:buy_time_not_things", text: "Kaufe Zeit, nicht Dinge.", author: "", weight: 90, tags: [life, priority] }
+  - { id: "ops:planning:plans_vs_planning", text: "Pläne sind nutzlos, aber Planung ist unerlässlich.", author: "Eisenhower", weight: 90, tags: [ops, planning] }
+
+  - { id: "focus:essentialism:less_but_better", text: "Weniger, aber besser.", author: "", weight: 89, tags: [focus, essentialism] }
+  - { id: "trade:risk:risk_first", text: "Zuerst das Risiko, dann der Gewinn.", author: "", weight: 89, tags: [trade, risk] }
+  - { id: "mindset:process:process_over_outcome", text: "Vertraue dem Prozess mehr als dem Ergebnis.", author: "", weight: 88, tags: [mindset, process] }
+  - { id: "ops:iteration:iterate_small_fast", text: "Iteriere klein, schnell und oft.", author: "", weight: 88, tags: [ops, iteration] }
+  - { id: "trade:plan:plan_the_trade", text: "Plane den Handel, handle den Plan.", author: "", weight: 88, tags: [trade, planning] }
+
+  - { id: "discipline:rule:stick_to_rules", text: "Wer sich an die Regeln hält, gewinnt.", author: "", weight: 87, tags: [discipline, rule] }
+  - { id: "ops:feedback:measure_to_improve", text: "Was gemessen wird, wird verbessert.", author: "", weight: 87, tags: [ops, metrics] }
+  - { id: "psychology:emotion:control_emotion", text: "Kontrolliere deine Emotionen, oder sie kontrollieren dich.", author: "", weight: 87, tags: [psychology, emotion] }
+  - { id: "trade:risk:survive_first", text: "Zuerst überleben, dann leisten.", author: "", weight: 87, tags: [trade, risk] }
+  - { id: "learning:loop:learn_build_measure", text: "Lernen, bauen, messen.", author: "", weight: 86, tags: [learning, loop] }
+
+  - { id: "ops:simplicity:remove_then_add", text: "Entferne, bevor du hinzufügst.", author: "", weight: 86, tags: [ops, simplicity] }
+  - { id: "time:compounding:compounds_slowly_then_all_at_once", text: "Zinseszins wirkt langsam, und dann auf einmal.", author: "", weight: 86, tags: [time, compounding] }
+  - { id: "trade:execution:wait_for_setup", text: "Warte auf dein Setup.", author: "", weight: 86, tags: [trade, execution] }
+  - { id: "focus:attention:attention_is_scarce", text: "Die knappste Ressource ist Aufmerksamkeit.", author: "", weight: 85, tags: [focus, attention] }
+  - { id: "ops:quality:quality_is_habit", text: "Qualität ist eine Gewohnheit des Handelns.", author: "", weight: 85, tags: [ops, quality] }
+
+  - { id: "trade:risk:small_loss_is_tuition", text: "Ein kleiner Verlust ist Lehrgeld.", author: "", weight: 85, tags: [trade, risk] }
+  - { id: "stoic:control:dichotomy_of_control", text: "Lass los, was du nicht kontrollieren kannst.", author: "", weight: 85, tags: [stoic, control] }
+  - { id: "ops:checklist:checklists_save_lives", text: "Checklisten retten Leben.", author: "", weight: 85, tags: [ops, checklist] }
+  - { id: "trade:patience:patience_pays", text: "Geduld ist keine Ausgabe, sondern eine Investition.", author: "", weight: 84, tags: [trade, patience] }
+  - { id: "psychology:fear:do_it_scared", text: "Tu es, auch wenn du Angst hast.", author: "", weight: 84, tags: [psychology, courage] }
+
+  - { id: "ops:defaults:make_right_default", text: "Gestalte die richtigen Standardwerte.", author: "", weight: 84, tags: [ops, design] }
+  - { id: "learning:practice:reps_beats_talent", text: "Wiederholung schlägt Talent.", author: "", weight: 84, tags: [learning, practice] }
+  - { id: "trade:edge:know_your_edge", text: "Kenne deinen Vorteil.", author: "", weight: 84, tags: [trade, edge] }
+  - { id: "ops:automation:automate_repetitive", text: "Automatisiere, was sich wiederholt.", author: "", weight: 84, tags: [ops, automation] }
+  - { id: "life:energy:protect_energy", text: "Schütze deine Energie.", author: "", weight: 83, tags: [life, energy] }
+
+  - { id: "focus:priority:one_thing_at_a_time", text: "Eines nach dem anderen.", author: "", weight: 83, tags: [focus, priority] }
+  - { id: "trade:risk:cut_loss_early", text: "Begrenze Verluste frühzeitig.", author: "", weight: 83, tags: [trade, risk] }
+  - { id: "ops:standards:raise_the_bar", text: "Lege die Messlatte höher.", author: "", weight: 83, tags: [ops, standards] }
+  - { id: "stoic:present:live_here_now", text: "Lebe hier und jetzt.", author: "", weight: 83, tags: [stoic, present] }
+  - { id: "mindset:growth:better_than_yesterday", text: "Besser als gestern.", author: "", weight: 82, tags: [mindset, growth] }
+
+  - { id: "ops:debugging:fix_root_cause", text: "Behebe die Ursache, nicht das Symptom.", author: "", weight: 82, tags: [ops, debugging] }
+  - { id: "trade:practice:simulate_before_risk", text: "Simuliere, bevor du riskierst.", author: "", weight: 82, tags: [trade, practice] }
+  - { id: "life:decision:default_no", text: "Die Standardantwort ist 'Nein'.", author: "", weight: 82, tags: [life, decision] }
+  - { id: "ops:ops:make_it_repeatable", text: "Baue ein wiederholbares System.", author: "", weight: 82, tags: [ops, system] }
+  - { id: "trade:trend:ride_the_trend", text: "Reite den Trend, prognostiziere ihn nicht.", author: "", weight: 82, tags: [trade, trend] }
+
+  - { id: "focus:distraction:starve_distractions", text: "Lass Ablenkungen verhungern, füttere den Fokus.", author: "", weight: 81, tags: [focus, distraction] }
+  - { id: "ops:docs:write_it_down", text: "Was nicht aufgeschrieben ist, existiert nicht.", author: "", weight: 81, tags: [ops, docs] }
+  - { id: "trade:review:keep_a_journal", text: "Ein Journal schafft Leistung.", author: "", weight: 81, tags: [trade, review] }
+  - { id: "life:habits:systems_not_goals", text: "Systeme, nicht Ziele.", author: "", weight: 81, tags: [life, habits] }
+  - { id: "psychology:stress:breathe_then_decide", text: "Atme, dann entscheide.", author: "", weight: 81, tags: [psychology, stress] }
+
+  - { id: "ops:limits:respect_constraints", text: "Respektiere die Einschränkungen.", author: "", weight: 81, tags: [ops, constraints] }
+  - { id: "trade:position:position_size_is_edge", text: "Die Positionsgröße ist dein Vorteil.", author: "", weight: 81, tags: [trade, sizing] }
+  - { id: "learning:meta:beginners_mind", text: "Mit dem Geist eines Anfängers.", author: "", weight: 80, tags: [learning, mindset] }
+  - { id: "ops:resilience:build_slack", text: "Puffer schafft Widerstandsfähigkeit.", author: "", weight: 80, tags: [ops, resilience] }
+  - { id: "trade:patience:let_winners_run", text: "Lass Gewinner laufen, schneide Verlierer kurz.", author: "", weight: 80, tags: [trade, patience] }
+
+  - { id: "life:clarity:clarity_wins", text: "Klarheit gewinnt.", author: "", weight: 80, tags: [life, clarity] }
+  - { id: "ops:monitoring:trust_but_verify", text: "Vertraue, aber überprüfe.", author: "", weight: 80, tags: [ops, monitoring] }
+  - { id: "trade:setup:only_trade_your_setup", text: "Handle nur dein eigenes Setup.", author: "", weight: 80, tags: [trade, setup] }
+  - { id: "psychology:ego:kill_the_ego", text: "Töte das Ego.", author: "", weight: 80, tags: [psychology, ego] }
+  - { id: "ops:ownership:own_the_outcome", text: "Übernimm die Verantwortung für das Ergebnis.", author: "", weight: 80, tags: [ops, ownership] }
+
+  - { id: "trade:liquidity:respect_liquidity", text: "Respektiere die Liquidität.", author: "", weight: 79, tags: [trade, liquidity] }
+  - { id: "focus:deepwork:protect_deep_work", text: "Schütze deine Deep-Work-Zeit.", author: "", weight: 79, tags: [focus, deepwork] }
+  - { id: "ops:guardrails:add_guardrails", text: "Leitplanken reduzieren Fehler.", author: "", weight: 79, tags: [ops, safety] }
+  - { id: "trade:news:beware_headlines", text: "Lass dich nicht von Schlagzeilen mitreißen.", author: "", weight: 79, tags: [trade, news] }
+  - { id: "life:longterm:play_long_games", text: "Spiele langfristige Spiele.", author: "", weight: 79, tags: [life, longterm] }
+
+  - { id: "ops:learning:postmortem_culture", text: "Post-Mortems bauen Kultur auf.", author: "", weight: 79, tags: [ops, learning] }
+  - { id: "trade:emotion:trade_without_euphoria", text: "Handle ohne Euphorie.", author: "", weight: 79, tags: [trade, emotion] }
+  - { id: "stoic:memento:memento_mori", text: "Memento Mori.", author: "", weight: 78, tags: [stoic, mortality] }
+  - { id: "ops:defaults:make_it_easy_to_do_right", text: "Mache es einfach, das Richtige zu tun.", author: "", weight: 78, tags: [ops, defaults] }
+  - { id: "trade:review:review_is_alpha", text: "Überprüfung schafft Alpha.", author: "", weight: 78, tags: [trade, review] }
+
+  - { id: "life:identity:become_the_type", text: "Werde zu der Person, die die Sache tut.", author: "", weight: 78, tags: [life, identity] }
+  - { id: "ops:latency:reduce_latency", text: "Die Reduzierung der Latenz verbessert die Qualität.", author: "", weight: 78, tags: [ops, performance] }
+  - { id: "trade:setup:wait_for_high_quality", text: "Ziele nur auf hochwertige Setups ab.", author: "", weight: 78, tags: [trade, setup] }
+  - { id: "psychology:anxiety:action_cures_anxiety", text: "Handlung heilt Angst.", author: "", weight: 78, tags: [psychology, action] }
+  - { id: "ops:runbooks:runbook_before_panic", text: "Runbook vor der Panik.", author: "", weight: 78, tags: [ops, runbook] }
+
+  - { id: "trade:risk:risk_is_the_price", text: "Risiko ist ein Preis, keine Strafe.", author: "", weight: 77, tags: [trade, risk] }
+  - { id: "focus:batching:batch_the_noise", text: "Bündle den Lärm.", author: "", weight: 77, tags: [focus, batching] }
+  - { id: "ops:alarm:alerts_should_be_actionable", text: "Alarme sollten handlungsrelevant sein.", author: "", weight: 77, tags: [ops, monitoring] }
+  - { id: "trade:setup:avoid_mediocre_setups", text: "Lehne mittelmäßige Setups ab.", author: "", weight: 77, tags: [trade, setup] }
+  - { id: "life:standards:be_hard_to_knock_off_course", text: "Habe Standards, die schwer zu erschüttern sind.", author: "", weight: 77, tags: [life, standards] }
+
+  - { id: "ops:latency:fast_is_a_feature", text: "Geschwindigkeit ist ein Feature.", author: "", weight: 77, tags: [ops, performance] }
+  - { id: "trade:macro:respect_regime_change", text: "Respektiere Regimewechsel.", author: "", weight: 77, tags: [trade, macro] }
+  - { id: "learning:review:write_to_understand", text: "Schreibe, um zu verstehen.", author: "", weight: 76, tags: [learning, writing] }
+  - { id: "ops:techdebt:pay_interest_before_principal", text: "Zahle zuerst die Zinsen für technische Schulden.", author: "", weight: 76, tags: [ops, techdebt] }
+  - { id: "trade:execution:never_chase", text: "Jage niemals einem Handel hinterher.", author: "", weight: 76, tags: [trade, execution] }
+
+  - { id: "life:energy:rest_is_part_of_work", text: "Ruhe ist Teil der Arbeit.", author: "", weight: 76, tags: [life, energy] }
+  - { id: "ops:infra:two_is_one", text: "Zwei ist eins, und eins ist keins.", author: "", weight: 76, tags: [ops, reliability] }
+  - { id: "trade:risk:respect_volatility", text: "Respektiere die Volatilität.", author: "", weight: 76, tags: [trade, volatility] }
+  - { id: "psychology:focus:where_attention_goes", text: "Wohin die Aufmerksamkeit geht, fließt das Leben.", author: "", weight: 76, tags: [psychology, focus] }
+  - { id: "ops:testing:prove_it_with_tests", text: "Beweise es mit Tests.", author: "", weight: 76, tags: [ops, testing] }
+
+  - { id: "trade:review:one_change_each_cycle", text: "Ändere immer nur eine Sache auf einmal.", author: "", weight: 75, tags: [trade, review] }
+  - { id: "life:priority:urgency_isnt_importance", text: "Dringlichkeit ist nicht Wichtigkeit.", author: "", weight: 75, tags: [life, priority] }
+  - { id: "ops:ops:embrace_postmortems", text: "Schuldlose Post-Mortems.", author: "", weight: 75, tags: [ops, learning] }
+  - { id: "trade:setup:if_in_doubt_sit_out", text: "Im Zweifel, bleib draußen.", author: "", weight: 75, tags: [trade, discipline] }
+  - { id: "stoic:temperance:discipline_is_freedom", text: "Disziplin ist Freiheit.", author: "", weight: 75, tags: [stoic, discipline] }
+
+  - { id: "ops:docs:docs_are_interface", text: "Dokumentation ist eine Schnittstelle.", author: "", weight: 75, tags: [ops, docs] }
+  - { id: "trade:risk:accept_randomness", text: "Akzeptiere die Zufälligkeit.", author: "", weight: 75, tags: [trade, risk] }
+  - { id: "learning:meta:teach_to_learn", text: "Lehre, um zu lernen.", author: "", weight: 75, tags: [learning, meta] }
+  - { id: "ops:ops:small_batch_changes", text: "Nimm Änderungen in kleinen Schritten vor.", author: "", weight: 75, tags: [ops, iteration] }
+  - { id: "trade:review:tag_your_trades", text: "Verschlagworte deine Trades.", author: "", weight: 75, tags: [trade, review] }
+
+  - { id: "life:clarity:define_done", text: "Definiere zuerst 'fertig'.", author: "", weight: 74, tags: [life, clarity] }
+  - { id: "ops:release:feature_flags", text: "Stelle schrittweise mit Feature-Flags bereit.", author: "", weight: 74, tags: [ops, release] }
+  - { id: "trade:liquidity:avoid_illiquid", text: "Illiquidität ist ein Risiko.", author: "", weight: 74, tags: [trade, liquidity] }
+  - { id: "psychology:loss:losses_hurt_double", text: "Verluste schmerzen doppelt so stark, wie sich Gewinne gut anfühlen.", author: "", weight: 74, tags: [psychology, bias] }
+  - { id: "ops:priority:prioritize_by_leverage", text: "Priorisiere nach Hebelwirkung.", author: "", weight: 74, tags: [ops, priority] }
+
+  - { id: "trade:edge:edge_is_specific", text: "Ein Vorteil muss spezifisch sein.", author: "", weight: 74, tags: [trade, edge] }
+  - { id: "learning:deliberate:deliberate_practice", text: "Bewusstes Üben ist der Schlüssel zum Wachstum.", author: "", weight: 74, tags: [learning, practice] }
+  - { id: "ops:run:if_it_hurts_do_it_more", text: "Wenn es weh tut, mach es öfter (um zu automatisieren/verbessern).", author: "", weight: 74, tags: [ops, ci] }
+  - { id: "trade:trend:trend_is_friend", text: "Der Trend ist dein Freund.", author: "", weight: 74, tags: [trade, trend] }
+  - { id: "life:longterm:direction_over_speed", text: "Richtung vor Geschwindigkeit.", author: "", weight: 74, tags: [life, longterm] }
+
+  - { id: "ops:latency:optimize_critical_path", text: "Optimiere den kritischen Pfad.", author: "", weight: 73, tags: [ops, performance] }
+  - { id: "trade:risk:exposure_is_choice", text: "Engagement ist eine Wahl.", author: "", weight: 73, tags: [trade, risk] }
+  - { id: "psychology:fear:anticipate_regret", text: "Antizipiere Bedauern.", author: "", weight: 73, tags: [psychology, decision] }
+  - { id: "ops:ops:break_large_into_small", text: "Zerlege große Aufgaben in kleine.", author: "", weight: 73, tags: [ops, decomposition] }
+  - { id: "trade:execution:only_clear_signals", text: "Nur wenn das Signal klar ist.", author: "", weight: 73, tags: [trade, execution] }
+
+  - { id: "life:habits:tiny_gains_daily", text: "Jeden Tag 1% besser.", author: "", weight: 73, tags: [life, habits] }
+  - { id: "ops:reliability:mttr_over_mtbf", text: "Schnellere Wiederherstellung statt weniger Ausfälle (MTTR > MTBF).", author: "", weight: 73, tags: [ops, reliability] }
+  - { id: "trade:review:mark_mistakes", text: "Markiere deine Fehler.", author: "", weight: 73, tags: [trade, review] }
+  - { id: "learning:notes:build_personal_wiki", text: "Baue ein persönliches Wiki auf.", author: "", weight: 73, tags: [learning, notes] }
+  - { id: "ops:ops:delete_is_feature", text: "Löschen ist ein Feature, das Qualität schützt.", author: "", weight: 73, tags: [ops, quality] }
+
+  - { id: "trade:risk:never_avg_down_mindlessly", text: "Verbiete gedankenloses verbilligen.", author: "", weight: 72, tags: [trade, risk] }
+  - { id: "focus:context:switching_is_tax", text: "Kontextwechsel ist eine Steuer.", author: "", weight: 72, tags: [focus, context] }
+  - { id: "ops:ops:prefer_plain_over_clever", text: "Bevorzuge einfach statt clever.", author: "", weight: 72, tags: [ops, simplicity] }
+  - { id: "trade:stats:sample_size_matters", text: "Die Stichprobengröße schafft Vertrauen.", author: "", weight: 72, tags: [trade, stats] }
+  - { id: "life:priority:calendar_is_truth", text: "Dein Kalender zeigt deine wahren Prioritäten.", author: "", weight: 72, tags: [life, priority] }
+
+  - { id: "ops:security:default_deny", text: "Standardmäßig ablehnen für Sicherheit.", author: "", weight: 72, tags: [ops, security] }
+  - { id: "trade:psychology:trade_less_better", text: "Handle weniger, handle besser.", author: "", weight: 72, tags: [trade, psychology] }
+  - { id: "stoic:virtue:act_right_now", text: "Wenn du weißt, dass es richtig ist, handle jetzt.", author: "", weight: 72, tags: [stoic, action] }
+  - { id: "ops:review:blameless_culture", text: "Eine schuldfreie Kultur lädt zur Verbesserung ein.", author: "", weight: 72, tags: [ops, culture] }
+  - { id: "learning:curiosity:stay_curious", text: "Bleib neugierig.", author: "", weight: 72, tags: [learning, curiosity] }
+
+  - { id: "trade:risk:respect_gap_risk", text: "Vergiss das Gap-Risiko nicht.", author: "", weight: 71, tags: [trade, risk] }
+  - { id: "ops:tooling:tools_shape_behavior", text: "Werkzeuge formen das Verhalten.", author: "", weight: 71, tags: [ops, tooling] }
+  - { id: "life:identity:vote_for_future_self", text: "Gib eine Stimme für dein zukünftiges Ich ab.", author: "", weight: 71, tags: [life, identity] }
+  - { id: "trade:macro:dont_fight_fed", text: "Kämpfe nicht gegen die Fed.", author: "", weight: 71, tags: [trade, macro] }
+  - { id: "ops:ops:sla_over_promises", text: "Halte SLAs ein, anstatt Versprechungen zu machen.", author: "", weight: 71, tags: [ops, reliability] }
+
+  - { id: "psychology:mind:you_are_what_you_repeat", text: "Du bist, was du wiederholst.", author: "", weight: 71, tags: [psychology, habits] }
+  - { id: "trade:edge:build_with_data", text: "Baue deinen Vorteil mit Daten auf.", author: "", weight: 71, tags: [trade, data] }
+  - { id: "ops:incident:practice_on_calm", text: "Übe in ruhigen Zeiten.", author: "", weight: 71, tags: [ops, incident] }
+  - { id: "life:clarity:write_thinking", text: "Schreiben ist Denken.", author: "", weight: 71, tags: [life, clarity] }
+  - { id: "trade:patience:cash_is_position", text: "Bargeld ist eine Position.", author: "", weight: 71, tags: [trade, patience] }
+  
+  - { id: "stoic:amor_fati:love_your_fate", text: "Liebe dein Schicksal (Amor Fati).", author: "Nietzsche", weight: 70, tags: [stoic, mindset] }
+  - { id: "ops:observability:see_the_system", text: "Mache das System beobachtbar.", author: "", weight: 70, tags: [ops, observability] }
+  - { id: "trade:conviction:size_your_conviction", text: "Setze entsprechend deiner Überzeugung.", author: "", weight: 70, tags: [trade, sizing] }
+  - { id: "life:simplicity:simple_is_not_easy", text: "Einfach ist nicht leicht.", author: "", weight: 70, tags: [life, simplicity] }
+  - { id: "psychology:bias:beware_confirmation_bias", text: "Hüte dich vor dem Bestätigungsfehler.", author: "", weight: 70, tags: [psychology, bias] }
+
+  - { id: "learning:feedback:seek_brutal_feedback", text: "Suche nach brutal ehrlichem Feedback.", author: "", weight: 70, tags: [learning, feedback] }
+  - { id: "ops:scaling:scale_horizontally", text: "Skaliere horizontal, nicht vertikal.", author: "", weight: 70, tags: [ops, scaling] }
+  - { id: "trade:market:market_is_always_right", text: "Der Markt hat immer recht.", author: "", weight: 70, tags: [trade, mindset] }
+  - { id: "focus:boredom:embrace_boredom", text: "Umarme die Langeweile, um Tiefe zu finden.", author: "", weight: 69, tags: [focus, deepwork] }
+  - { id: "life:routine:rituals_create_rhythm", text: "Rituale schaffen Rhythmus.", author: "", weight: 69, tags: [life, habits] }
+
+  - { id: "ops:dependency:minimize_dependencies", text: "Minimiere Abhängigkeiten.", author: "", weight: 69, tags: [ops, design] }
+  - { id: "trade:uncorrelated:find_uncorrelated_bets", text: "Finde unkorrelierte Wetten.", author: "", weight: 69, tags: [trade, risk] }
+  - { id: "mindset:antifragile:seek_stressors", text: "Suche Stressoren (Antifragil).", author: "Nassim Taleb", weight: 69, tags: [mindset, antifragile] }
+  - { id: "psychology:envy:envy_is_destructive", text: "Neid ist destruktiv.", author: "", weight: 68, tags: [psychology, emotion] }
+  - { id: "ops:api:api_is_a_promise", text: "Eine API ist ein Versprechen.", author: "", weight: 68, tags: [ops, api] }
+
+  - { id: "trade:narrative:trade_reality_not_narrative", text: "Handle die Realität, nicht die Erzählung.", author: "", weight: 68, tags: [trade, psychology] }
+  - { id: "learning:first_principles:reason_from_first_principles", text: "Denke von den ersten Prinzipien aus.", author: "Aristoteles", weight: 68, tags: [learning, thinking] }
+  - { id: "life:health:health_is_wealth", text: "Gesundheit ist Reichtum.", author: "", weight: 68, tags: [life, health] }
+  - { id: "stoic:premeditatio:premeditatio_malorum", text: "Bedenke das Schlimmste im Voraus (Premeditatio Malorum).", author: "", weight: 67, tags: [stoic, preparation] }
+  - { id: "ops:immutable:prefer_immutable", text: "Bevorzuge Unveränderlichkeit.", author: "", weight: 67, tags: [ops, design] }
+
+  - { id: "trade:asymmetry:seek_asymmetric_bets", text: "Suche nach asymmetrischen Gelegenheiten.", author: "", weight: 67, tags: [trade, risk] }
+  - { id: "focus:signal:separate_signal_from_noise", text: "Trenne das Signal vom Rauschen.", author: "", weight: 67, tags: [focus, clarity] }
+  - { id: "mindset:humility:strong_opinions_weakly_held", text: "Starke Meinungen, lose vertreten.", author: "", weight: 67, tags: [mindset, humility] }
+  - { id: "ops:maintenance:maintenance_is_part_of_dev", text: "Wartung ist Teil der Entwicklung.", author: "", weight: 66, tags: [ops, maintenance] }
+  - { id: "trade:overconfidence:confidence_kills", text: "Selbstüberschätzung tötet.", author: "", weight: 66, tags: [trade, psychology] }
+
+  - { id: "life:leverage:build_leverage", text: "Baue Hebelwirkung auf.", author: "", weight: 66, tags: [life, strategy] }
+  - { id: "psychology:incentives:show_me_the_incentive", text: "Zeig mir den Anreiz, und ich zeige dir das Ergebnis.", author: "Charlie Munger", weight: 66, tags: [psychology, incentives] }
+  - { id: "learning:unlearning:unlearn_to_relearn", text: "Verlerne, um neu zu lernen.", author: "", weight: 66, tags: [learning, mindset] }
+  - { id: "ops:config:config_as_code", text: "Konfiguration als Code verwalten.", author: "", weight: 65, tags: [ops, iac] }
+  - { id: "trade:timeframe:know_your_timeframe", text: "Kenne deinen Zeithorizont.", author: "", weight: 65, tags: [trade, setup] }
+
+  - { id: "stoic:sympatheia:we_are_all_connected", text: "Wir sind alle miteinander verbunden (Sympatheia).", author: "", weight: 65, tags: [stoic, perspective] }
+  - { id: "life:luck:prepare_for_luck", text: "Sei auf das Glück vorbereitet.", author: "", weight: 65, tags: [life, luck] }
+  - { id: "focus:procrastination:eat_the_frog", text: "Iss den Frosch zuerst.", author: "Mark Twain", weight: 65, tags: [focus, productivity] }
+  - { id: "ops:testing:test_in_production", text: "Teste in der Produktion (vorsichtig).", author: "", weight: 64, tags: [ops, testing] }
+  - { id: "trade:catalyst:where_is_the_catalyst", text: "Wo ist der Katalysator?", author: "", weight: 64, tags: [trade, analysis] }
+
+  - { id: "mindset:second_order:think_second_order", text: "Denke in Konsequenzen zweiter und dritter Ordnung.", author: "", weight: 64, tags: [mindset, thinking] }
+  - { id: "psychology:scarcity:scarcity_creates_value", text: "Knappheit erzeugt Wert.", author: "", weight: 64, tags: [psychology, value] }
+  - { id: "learning:mental_models:collect_mental_models", text: "Sammle mentale Modelle.", author: "", weight: 64, tags: [learning, thinking] }
+  - { id: "ops:chaos:embrace_chaos_engineering", text: "Nutze Chaos Engineering.", author: "", weight: 63, tags: [ops, resilience] }
+  - { id: "trade:drawdown:survive_the_drawdown", text: "Überlebe den Drawdown.", author: "", weight: 63, tags: [trade, risk] }
+
+  - { id: "life:circle:control_your_circle", text: "Wähle deinen Umgang sorgfältig aus.", author: "", weight: 63, tags: [life, relationships] }
+  - { id: "focus:shutdown:create_a_shutdown_ritual", text: "Schaffe ein Ritual zum Herunterfahren.", author: "", weight: 63, tags: [focus, productivity] }
+  - { id: "stoic:obstacle:the_obstacle_is_the_way", text: "Das Hindernis ist der Weg.", author: "Marc Aurel", weight: 63, tags: [stoic, perspective] }
+  - { id: "ops:simplicity:boring_tech_is_good", text: "Langweilige Technologie ist gute Technologie.", author: "", weight: 62, tags: [ops, simplicity] }
+  - { id: "trade:timing:being_early_is_being_wrong", text: "Zu früh zu sein bedeutet, falsch zu liegen.", author: "", weight: 62, tags: [trade, timing] }
+
+  - { id: "psychology:social_proof:beware_the_herd", text: "Hüte dich vor dem Herdentrieb.", author: "", weight: 62, tags: [psychology, bias] }
+  - { id: "learning:spacing:space_out_learning", text: "Lerne mit zeitlichen Abständen.", author: "", weight: 62, tags: [learning, technique] }
+  - { id: "life:generosity:give_without_expecting", text: "Gib, ohne etwas zu erwarten.", author: "", weight: 62, tags: [life, generosity] }
+  - { id: "ops:cost:know_your_unit_cost", text: "Kenne deine Stückkosten.", author: "", weight: 61, tags: [ops, cost] }
+  - { id: "trade:correlation:correlation_is_not_causation", text: "Korrelation ist nicht Kausalität.", author: "", weight: 61, tags: [trade, analysis] }
+
+  - { id: "focus:single_tasking:do_one_thing_well", text: "Mach eine Sache, aber mach sie gut.", author: "", weight: 61, tags: [focus, single-tasking] }
+  - { id: "mindset:inversion:invert_always_invert", text: "Kehre um, kehre immer um.", author: "Carl Jacobi", weight: 61, tags: [mindset, thinking] }
+  - { id: "stoic:journaling:write_to_yourself", text: "Schreibe für dich selbst.", author: "", weight: 61, tags: [stoic, practice] }
+  - { id: "ops:rollback:make_rollback_easy", text: "Mache Rollbacks einfach.", author: "", weight: 60, tags: [ops, release] }
+  - { id: "trade:convexity:seek_convexity", text: "Strebe nach Konvexität.", author: "", weight: 60, tags: [trade, risk] }
+
+  - { id: "life:gratitude:practice_gratitude", text: "Übe dich in Dankbarkeit.", author: "", weight: 60, tags: [life, gratitude] }
+  - { id: "psychology:framing:how_you_frame_matters", text: "Der Rahmen ist entscheidend.", author: "", weight: 60, tags: [psychology, framing] }
+  - { id: "learning:retrieval:practice_retrieval", text: "Übe das Abrufen von Wissen.", author: "", weight: 60, tags: [learning, technique] }
+  - { id: "ops:toil:eliminate_toil", text: "Beseitige mühsame Handarbeit (Toil).", author: "", weight: 59, tags: [ops, sre] }
+  - { id: "trade:mean_reversion:markets_revert_to_mean", text: "Märkte kehren zum Mittelwert zurück.", author: "", weight: 59, tags: [trade, concept] }
+
+  - { id: "focus:environment:design_your_environment", text: "Gestalte deine Umgebung für Konzentration.", author: "", weight: 59, tags: [focus, environment] }
+  - { id: "life:walking:solve_it_by_walking", text: "Löse es beim Gehen.", author: "", weight: 59, tags: [life, health] }
+  - { id: "mindset:non_linear:think_non_linearly", text: "Die Welt bewegt sich nicht-linear.", author: "", weight: 59, tags: [mindset, thinking] }
+  - { id: "ops:canary:release_with_canaries", text: "Führe Releases mit Canary-Deployments durch.", author: "", weight: 58, tags: [ops, release] }
+  - { id: "trade:alpha:protect_your_alpha", text: "Schütze dein Alpha.", author: "", weight: 58, tags: [trade, edge] }
+
+  - { id: "stoic:inner_citadel:build_your_inner_citadel", text: "Baue deine innere Zitadelle.", author: "", weight: 58, tags: [stoic, resilience] }
+  - { id: "psychology:reciprocity:give_first", text: "Gib zuerst (Reziprozität).", author: "", weight: 58, tags: [psychology, influence] }
+  - { id: "learning:feynman:explain_it_simply", text: "Erkläre es einem Kind.", author: "Richard Feynman", weight: 58, tags: [learning, technique] }
+  - { id: "ops:metrics:choose_metrics_that_matter", text: "Miss nur, was zählt.", author: "", weight: 57, tags: [ops, metrics] }
+  - { id: "trade:black_swan:prepare_for_the_black_swan", text: "Bereite dich auf den Schwarzen Schwan vor.", author: "Nassim Taleb", weight: 57, tags: [trade, risk] }
+
+  - { id: "life:stillness:stillness_is_the_key", text: "Die Stille ist der Schlüssel.", author: "Ryan Holiday", weight: 57, tags: [life, stillness] }
+  - { id: "focus:timeboxing:box_your_time", text: "Setze deiner Zeit Grenzen (Timeboxing).", author: "", weight: 57, tags: [focus, productivity] }
+  - { id: "mindset:compounding_knowledge:knowledge_compounds", text: "Wissen zinst sich auf.", author: "", weight: 57, tags: [mindset, learning] }
+  - { id: "ops:incident_commander:clear_chain_of_command", text: "Sorge für eine klare Befehlskette.", author: "", weight: 56, tags: [ops, incident] }
+  - { id: "trade:regret:minimize_regret", text: "Minimiere Bedauern.", author: "Jeff Bezos", weight: 56, tags: [trade, decision] }
+
+  - { id: "psychology:commitment:be_consistent", text: "Sei konsistent (Commitment-Prinzip).", author: "", weight: 56, tags: [psychology, influence] }
+  - { id: "learning:interleaving:mix_your_practice", text: "Mische deine Übungsthemen.", author: "", weight: 56, tags: [learning, technique] }
+  - { id: "life:journal:journal_to_clarify", text: "Schreibe Tagebuch, um Klarheit zu gewinnen.", author: "", weight: 56, tags: [life, clarity] }
+  - { id: "ops:dry_run:do_a_dry_run", text: "Mache immer einen Probelauf.", author: "", weight: 55, tags: [ops, preparation] }
+  - { id: "trade:skew:positive_skew_is_your_friend", text: "Positive Schiefe ist dein Freund.", author: "", weight: 55, tags: [trade, risk] }
+
+  - { id: "stoic:indifference:practice_indifference_to_what_you_cant_control", text: "Übe Gleichgültigkeit gegenüber Dingen, die du nicht kontrollieren kannst.", author: "", weight: 55, tags: [stoic, control] }
+  - { id: "focus:maker_vs_manager:know_your_schedule", text: "Kenne den Unterschied zwischen Maker- und Manager-Zeitplan.", author: "Paul Graham", weight: 55, tags: [focus, schedule] }
+  - { id: "mindset:via_negativa:win_by_avoiding_stupidity", text: "Gewinne, indem du Dummheit vermeidest.", author: "Charlie Munger", weight: 55, tags: [mindset, strategy] }
+  - { id: "ops:error_budgets:use_error_budgets", text: "Setze Fehlerbudgets klug ein.", author: "", weight: 54, tags: [ops, sre] }
+  - { id: "trade:diversification:diversification_is_not_a_panacea", text: "Diversifikation ist kein Allheilmittel.", author: "", weight: 54, tags: [trade, risk] }
+
+  - { id: "life:reading:read_what_you_love", text: "Lies, was du liebst, dann wirst du weiterlesen.", author: "", weight: 54, tags: [life, reading] }
+  - { id: "psychology:dunning_kruger:beware_the_peak_of_mount_stupid", text: "Hüte dich vor dem Gipfel des 'Mount Stupid'.", author: "", weight: 54, tags: [psychology, bias] }
+  - { id: "learning:elaboration:connect_new_ideas_to_old_ones", text: "Verknüpfe neue Ideen mit alten.", author: "", weight: 54, tags: [learning, technique] }
+  
+  - { id: "mindset:systems:goodharts_law", text: "Wenn eine Metrik zum Ziel wird, hört sie auf, eine gute Metrik zu sein.", author: "Goodharts Gesetz", weight: 53, tags: [mindset, metrics] }
+  - { id: "ops:idempotency:design_for_idempotency", text: "Gestalte Operationen idempotent.", author: "", weight: 53, tags: [ops, design] }
+  - { id: "trade:irrationality:market_can_stay_irrational", text: "Der Markt kann länger irrational bleiben, als du solvent.", author: "Keynes", weight: 53, tags: [trade, psychology] }
+  - { id: "life:hell:definition_of_hell", text: "Definition von Hölle: Die Person zu treffen, die du hättest sein können.", author: "", weight: 53, tags: [life, reflection] }
+  - { id: "focus:parkinsons_law:work_expands", text: "Arbeit dehnt sich aus, um die verfügbare Zeit zu füllen.", author: "Parkinsons Gesetz", weight: 53, tags: [focus, productivity] }
+  
+  - { id: "psychology:hanlons_razor:hanlons_razor", text: "Schreibe nichts der Bosheit zu, was durch Dummheit hinreichend erklärt werden kann.", author: "Hanlons Rasiermesser", weight: 52, tags: [psychology, bias] }
+  - { id: "ops:conways_law:conways_law", text: "Organisationen entwerfen Systeme, die ihre Kommunikationsstruktur abbilden.", author: "Conways Gesetz", weight: 52, tags: [ops, design] }
+  - { id: "learning:doing:learn_by_doing", text: "Lernen durch Handeln.", author: "", weight: 52, tags: [learning, practice] }
+  - { id: "trade:structure:know_market_structure", text: "Verstehe die Marktstruktur.", author: "", weight: 52, tags: [trade, analysis] }
+  - { id: "stoic:virtue:virtue_is_the_sole_good", text: "Die Tugend ist das einzige Gut.", author: "", weight: 52, tags: [stoic, virtue] }
+
+  - { id: "life:stupid_prizes:play_stupid_games", text: "Spiele dumme Spiele, gewinne dumme Preise.", author: "", weight: 51, tags: [life, consequences] }
+  - { id: "ops:sre:defend_your_slos", text: "Definiere und verteidige deine SLOs (Service Level Objectives).", author: "", weight: 51, tags: [ops, sre] }
+  - { id: "focus:decision:if_not_hell_yes", text: "Wenn es kein 'klares Ja' ist, ist es ein 'Nein'.", author: "", weight: 51, tags: [focus, decision] }
+  - { id: "trade:kelly:bet_size_matters", text: "Die Einsatzhöhe bestimmt die Rendite.", author: "", weight: 51, tags: [trade, sizing] }
+  - { id: "psychology:locus_of_control:locus_of_control", text: "Konzentriere dich auf deine interne Kontrollüberzeugung.", author: "", weight: 51, tags: [psychology, control] }
+
+  - { id: "learning:artist:steal_like_an_artist", text: "Stiehl wie ein Künstler.", author: "", weight: 50, tags: [learning, creativity] }
+  - { id: "stoic:perspective:view_from_above", text: "Betrachte es von oben.", author: "", weight: 50, tags: [stoic, perspective] }
+  - { id: "ops:single_source:single_source_of_truth", text: "Pflege eine einzige Quelle der Wahrheit (SSOT).", author: "", weight: 50, tags: [ops, data] }
+  - { id: "trade:variance:embrace_variance", text: "Akzeptiere kurzfristige Schwankungen.", author: "", weight: 50, tags: [trade, mindset] }
+  - { id: "life:comparison:comparison_is_thief_of_joy", text: "Vergleich ist der Dieb der Freude.", author: "", weight: 50, tags: [life, mindset] }
+
+  - { id: "mindset:first_conclusion:beware_first_conclusion", text: "Hüte dich vor der ersten Schlussfolgerung.", author: "", weight: 49, tags: [mindset, thinking] }
+  - { id: "ops:staging:staging_should_mirror_prod", text: "Die Staging-Umgebung sollte die Produktion spiegeln.", author: "", weight: 49, tags: [ops, testing] }
+  - { id: "trade:concentration:diversification_is_for_the_ignorant", text: "Diversifikation ist für die Unwissenden.", author: "Warren Buffett", weight: 49, tags: [trade, concentration] }
+  - { id: "psychology:pig:dont_wrestle_with_a_pig", text: "Ringe nicht mit einem Schwein. Ihr werdet beide schmutzig.", author: "", weight: 49, tags: [psychology, conflict] }
+  - { id: "focus:flow:optimize_for_flow_state", text: "Optimiere für den Flow-Zustand.", author: "", weight: 49, tags: [focus, flow] }
+
+  - { id: "learning:explain:if_you_cant_explain_it", text: "Wenn du es nicht einfach erklären kannst, hast du es nicht verstanden.", author: "Einstein", weight: 48, tags: [learning, understanding] }
+  - { id: "ops:secrets:manage_secrets_securely", text: "Verwalte Geheimnisse (Secrets) sicher.", author: "", weight: 48, tags: [ops, security] }
+  - { id: "trade:exit:know_your_exit_before_entry", text: "Kenne deinen Ausstieg vor dem Einstieg.", author: "", weight: 48, tags: [trade, planning] }
+  - { id: "life:busy:being_busy_is_a_form_of_laziness", text: "Beschäftigt zu sein ist eine Form von Faulheit.", author: "Tim Ferriss", weight: 48, tags: [life, productivity] }
+  - { id: "stoic:preparedness:hope_for_the_best_prepare_for_the_worst", text: "Hoffe das Beste, bereite dich auf das Schlimmste vor.", author: "", weight: 48, tags: [stoic, preparation] }
+
+  - { id: "mindset:chestertons_fence:chestertons_fence", text: "Entferne keinen Zaun, bevor du weißt, warum er aufgestellt wurde.", author: "Chestertons Zaun", weight: 47, tags: [mindset, thinking] }
+  - { id: "ops:readability:optimize_for_the_reader", text: "Optimiere Code für den Leser, nicht den Autor.", author: "", weight: 47, tags: [ops, code] }
+  - { id: "trade:noise:ignore_the_noise", text: "Ignoriere das Rauschen des Marktes.", author: "", weight: 47, tags: [trade, focus] }
+  - { id: "psychology:story:people_think_in_stories", text: "Menschen denken in Geschichten.", author: "", weight: 47, tags: [psychology, narrative] }
+  - { id: "focus:pomodoro:work_in_sprints", text: "Arbeite in Sprints, dann pausiere.", author: "", weight: 47, tags: [focus, pomodoro] }
+
+  - { id: "learning:circle_of_competence:know_your_circle", text: "Kenne deinen Kompetenzkreis.", author: "Warren Buffett", weight: 46, tags: [learning, self-awareness] }
+  - { id: "ops:fail_fast:fail_fast_and_small", text: "Scheitere schnell, scheitere klein.", author: "", weight: 46, tags: [ops, iteration] }
+  - { id: "trade:price_action:price_is_truth", text: "Der Preis ist die einzige Wahrheit.", author: "", weight: 46, tags: [trade, analysis] }
+  - { id: "life:kindness:be_kinder_than_necessary", text: "Sei freundlicher als nötig.", author: "", weight: 46, tags: [life, kindness] }
+  - { id: "stoic:logos:live_according_to_nature", text: "Lebe im Einklang mit der Natur (Logos).", author: "", weight: 46, tags: [stoic, logos] }
+
+  - { id: "mindset:galls_law:galls_law", text: "Ein funktionierendes komplexes System ist aus einem funktionierenden einfachen System hervorgegangen.", author: "Galls Gesetz", weight: 45, tags: [mindset, systems] }
+  - { id: "ops:deployment:automate_your_deployments", text: "Automatisiere deine Deployments.", author: "", weight: 45, tags: [ops, ci] }
+  - { id: "trade:opportunity_cost:what_is_the_opportunity_cost", text: "Was sind die Opportunitätskosten?", author: "", weight: 45, tags: [trade, decision] }
+  - { id: "psychology:survivorship_bias:beware_survivorship_bias", text: "Hüte dich vor dem Überlebensirrtum.", author: "", weight: 45, tags: [psychology, bias] }
+  - { id: "focus:notifications:turn_off_notifications", text: "Schalte Benachrichtigungen aus. Die Welt wird warten.", author: "", weight: 45, tags: [focus, distraction] }
+
+  - { id: "learning:spaced_repetition:repeat_to_remember", text: "Wiederhole mit Abstand, um dich zu erinnern.", author: "", weight: 44, tags: [learning, technique] }
+  - { id: "ops:backup:backups_are_worthless_restores_are_priceless", text: "Backups sind wertlos. Wiederherstellungen sind unbezahlbar.", author: "", weight: 44, tags: [ops, reliability] }
+  - { id: "trade:conviction:bet_when_you_have_the_odds", text: "Setze, wenn die Chancen auf deiner Seite sind.", author: "", weight: 44, tags: [trade, conviction] }
+  - { id: "life:integrity:integrity_is_what_you_do_when_no_one_is_watching", text: "Integrität ist das, was du tust, wenn niemand zusieht.", author: "", weight: 44, tags: [life, integrity] }
+  - { id: "stoic:impermanence:this_too_shall_pass", text: "Auch dies wird vorübergehen.", author: "", weight: 44, tags: [stoic, impermanence] }
+  
+  - { id: "mindset:erlang:write_code_that_copes_with_failure", text: "Schreibe Code, der mit Fehlern umgeht.", author: "Joe Armstrong", weight: 43, tags: [mindset, resilience] }
+  - { id: "ops:logging:log_what_matters", text: "Protokolliere, was zählt (Qualität vor Quantität).", author: "", weight: 43, tags: [ops, observability] }
+  - { id: "trade:reversion:extremes_revert", text: "Extreme kehren zum Mittelwert zurück.", author: "", weight: 43, tags: [trade, concept] }
+  - { id: "psychology:authority_bias:question_authority", text: "Stelle Autoritäten in Frage.", author: "", weight: 43, tags: [psychology, bias] }
+  - { id: "focus:eisenhower:do_what_is_important_not_urgent", text: "Tue, was wichtig ist, nicht was dringend ist.", author: "Eisenhower", weight: 43, tags: [focus, priority] }
+
+  - { id: "learning:occam:occam_s_razor", text: "Die einfachste Erklärung ist oft die beste.", author: "Ockhams Rasiermesser", weight: 42, tags: [learning, thinking] }
+  - { id: "ops:dependencies:vendor_your_dependencies", text: "Binde externe Abhängigkeiten lokal ein (Vendor).", author: "", weight: 42, tags: [ops, dependency] }
+  - { id: "trade:volatility:volatility_is_not_risk", text: "Volatilität ist nicht Risiko.", author: "Warren Buffett", weight: 42, tags: [trade, volatility] }
+  - { id: "life:talent_stack:develop_a_talent_stack", text: "Ein Bündel guter Fähigkeiten ist besser als eine meisterhafte.", author: "Scott Adams", weight: 42, tags: [life, skill] }
+  - { id: "stoic:choice:you_always_have_a_choice", text: "Du kannst nicht die Situation wählen, aber deine Reaktion darauf.", author: "", weight: 42, tags: [stoic, control] }
+
+  - { id: "mindset:luck:luck_is_where_preparation_meets_opportunity", text: "Glück ist, wo Vorbereitung auf Gelegenheit trifft.", author: "Seneca", weight: 41, tags: [mindset, luck] }
+  - { id: "ops:capacity:plan_for_capacity", text: "Plane Kapazitäten und teste ihre Grenzen.", author: "", weight: 41, tags: [ops, scaling] }
+  - { id: "trade:pnl:ignore_daily_pnl", text: "Ignoriere den täglichen GuV (Gewinn und Verlust).", author: "", weight: 41, tags: [trade, psychology] }
+  - { id: "psychology:availability_heuristic:beware_what_comes_to_mind_easily", text: "Hüte dich vor dem, was dir leicht in den Sinn kommt.", author: "", weight: 41, tags: [psychology, bias] }
+  - { id: "focus:willpower:willpower_is_finite", text: "Willenskraft ist endlich. Verlasse dich auf Systeme.", author: "", weight: 41, tags: [focus, habits] }
+
+  - { id: "learning:rubber_duck:explain_it_to_the_duck", text: "Erkläre es der Gummiente.", author: "", weight: 40, tags: [learning, debugging] }
+  - { id: "ops:ci:continuous_integration", text: "Integriere oft, teste oft.", author: "", weight: 40, tags: [ops, ci] }
+  - { id: "trade:blackbox:dont_trade_a_black_box", text: "Handle keine Blackbox, die du nicht verstehst.", author: "", weight: 40, tags: [trade, edge] }
+  - { id: "life:agency:you_are_the_agent", text: "Du bist der Handelnde, nicht der Beobachter.", author: "", weight: 40, tags: [life, agency] }
+  - { id: "stoic:action:waste_no_more_time_arguing", text: "Verschwende keine Zeit damit zu argumentieren, was ein guter Mensch sein sollte. Sei einer.", author: "Marc Aurel", weight: 40, tags: [stoic, action] }
+
+  - { id: "mindset:skin_in_the_game:skin_in_the_game", text: "Meinungen ohne Konsequenzen sind Lärm.", author: "Nassim Taleb", weight: 39, tags: [mindset, risk] }
+  - { id: "ops:mttr:optimize_for_mttr", text: "Optimiere die Wiederherstellungszeit (MTTR), nicht die Ausfallzeit (MTBF).", author: "", weight: 39, tags: [ops, reliability] }
+  - { id: "trade:risk_reward:asymmetric_risk_reward", text: "Suche Orte, an denen der Lohn hoch und das Risiko gering ist.", author: "", weight: 39, tags: [trade, risk] }
+  - { id: "psychology:liking_bias:beware_the_liking_bias", text: "Glaube nicht alles, was Leute sagen, die du magst.", author: "", weight: 39, tags: [psychology, bias] }
+  - { id: "focus:space:your_desk_is_your_cockpit", text: "Dein Schreibtisch ist dein Cockpit. Halte ihn sauber.", author: "", weight: 39, tags: [focus, environment] }
+
+  - { id: "learning:reading:read_to_lead", text: "Es gibt keinen Anführer, der nicht liest.", author: "", weight: 38, tags: [learning, reading] }
+  - { id: "ops:reproducibility:make_it_reproducible", text: "Mache alle Ergebnisse reproduzierbar.", author: "", weight: 38, tags: [ops, debugging] }
+  - { id: "trade:catalyst:identify_the_catalyst", text: "Identifiziere den Katalysator, der die Veränderung antreibt.", author: "", weight: 38, tags: [trade, analysis] }
+  - { id: "life:compounding_relationships:relationships_compound", text: "Gute Beziehungen zinsen sich auf.", author: "", weight: 38, tags: [life, relationships] }
+  - { id: "stoic:judgement:it_is_not_things_that_upset_us", text: "Nicht die Dinge beunruhigen uns, sondern unsere Urteile über sie.", author: "Epiktet", weight: 38, tags: [stoic, judgement] }
+
+  - { id: "mindset:specificity:be_brutally_specific", text: "Sei brutal spezifisch.", author: "", weight: 37, tags: [mindset, clarity] }
+  - { id: "ops:testing_pyramid:respect_the_testing_pyramid", text: "Respektiere die Testpyramide.", author: "", weight: 37, tags: [ops, testing] }
+  - { id: "trade:portfolio:your_portfolio_is_one_position", text: "Dein gesamtes Portfolio ist eine einzige Position.", author: "", weight: 37, tags: [trade, portfolio] }
+  - { id: "psychology:hindsight_bias:beware_hindsight_bias", text: "Hüte dich vor dem Rückschaufehler ('Das habe ich schon immer gewusst').", author: "", weight: 37, tags: [psychology, bias] }
+  - { id: "focus:writing:writing_is_thinking", text: "Schreiben ist der beste Weg, das Denken zu klären.", author: "", weight: 37, tags: [focus, clarity] }
+  
+  - { id: "learning:t_shaped:be_a_t_shaped_person", text: "Sei eine T-förmige Persönlichkeit: breites Wissen, tiefe Expertise.", author: "", weight: 36, tags: [learning, skill] }
+  - { id: "ops:post_mortem:every_incident_deserves_a_postmortem", text: "Jeder Vorfall verdient eine Post-Mortem-Analyse.", author: "", weight: 36, tags: [ops, learning] }
+  - { id: "trade:margin_of_safety:demand_a_margin_of_safety", text: "Fordere eine Sicherheitsmarge.", author: "Benjamin Graham", weight: 36, tags: [trade, risk] }
+  - { id: "life:boring:embrace_the_boring_work", text: "Ergebnisse liegen im langweiligen Prozess.", author: "", weight: 36, tags: [life, process] }
+  - { id: "stoic:desire:the_less_you_desire", text: "Je weniger du begehrst, desto freier bist du.", author: "", weight: 36, tags: [stoic, desire] }
+
+  - { id: "mindset:map_territory:the_map_is_not_the_territory", text: "Die Landkarte ist nicht das Gebiet.", author: "", weight: 35, tags: [mindset, thinking] }
+  - { id: "ops:contracts:define_your_service_contracts", text: "Definiere die Verträge zwischen deinen Diensten klar.", author: "", weight: 35, tags: [ops, api] }
+  - { id: "trade:patience2:the_market_pays_you_to_wait", text: "Der Markt bezahlt dich für das Warten.", author: "", weight: 35, tags: [trade, patience] }
+  - { id: "psychology:sunk_cost:ignore_sunk_costs", text: "Ignoriere versunkene Kosten bei Entscheidungen.", author: "", weight: 35, tags: [psychology, bias] }
+  - { id: "focus:phone:put_your_phone_in_another_room", text: "Lege dein Smartphone in einen anderen Raum.", author: "", weight: 35, tags: [focus, distraction] }
+
+  - { id: "learning:second_brain:build_a_second_brain", text: "Baue ein zweites Gehirn auf.", author: "", weight: 34, tags: [learning, notes] }
+  - { id: "ops:telemetry:instrument_everything", text: "Instrumentiere alles.", author: "", weight: 34, tags: [ops, observability] }
+  - { id: "trade:crowds:when_the_crowd_is_euphoric_be_fearful", text: "Sei ängstlich, wenn die Masse euphorisch ist.", author: "", weight: 34, tags: [trade, psychology] }
+  - { id: "life:walks:long_walks_solve_most_problems", text: "Lange Spaziergänge lösen die meisten Probleme.", author: "", weight: 34, tags: [life, health] }
+  - { id: "stoic:time:value_your_time", text: "Zeit ist das Einzige, was du besitzt. Verschwende sie nicht.", author: "Seneca", weight: 34, tags: [stoic, time] }
+
+  - { id: "mindset:cargo_cult:beware_of_cargo_cults", text: "Verstehe das Prinzip, ahme nicht nur die Form nach.", author: "Richard Feynman", weight: 33, tags: [mindset, thinking] }
+  - { id: "ops:chaos_monkey:unleash_the_chaos_monkey", text: "Teste die Widerstandsfähigkeit deines Systems mit einem Chaos Monkey.", author: "", weight: 33, tags: [ops, resilience] }
+  - { id: "trade:size:trade_small", text: "Handle klein, um lange zu überleben.", author: "", weight: 33, tags: [trade, sizing] }
+  - { id: "psychology:narrative_fallacy:beware_the_narrative_fallacy", text: "Lass dich nicht von plausiblen Geschichten täuschen.", author: "Nassim Taleb", weight: 33, tags: [psychology, bias] }
+  - { id: "focus:async:default_to_asynchronous", text: "Kommuniziere standardmäßig asynchron.", author: "", weight: 33, tags: [focus, communication] }
+  
+  - { id: "learning:question:the_quality_of_your_life", text: "Die Qualität deines Lebens wird durch die Qualität deiner Fragen bestimmt.", author: "", weight: 32, tags: [learning, questioning] }
+  - { id: "ops:slo_budget:spend_your_error_budget", text: "Dein Fehlerbudget ist da, um (für Innovation) genutzt zu werden.", author: "", weight: 32, tags: [ops, sre] }
+  - { id: "trade:luck_skill:distinguish_luck_from_skill", text: "Unterscheide zwischen Glück und Können.", author: "", weight: 32, tags: [trade, analysis] }
+  - { id: "life:marathon:life_is_a_marathon", text: "Das Leben ist ein Marathon, kein Sprint.", author: "", weight: 32, tags: [life, longterm] }
+  - { id: "stoic:externals:externals_are_not_yours", text: "Äußere Dinge gehören dir nicht.", author: "", weight: 32, tags: [stoic, control] }
+
+  - { id: "mindset:bicycle_face:dont_fear_the_new", text: "Hüte dich vor moralischer Panik gegenüber neuen Technologien.", author: "", weight: 31, tags: [mindset, change] }
+  - { id: "ops:blue_green:use_blue_green_deployments", text: "Reduziere Ausfallzeiten mit Blue-Green-Deployments.", author: "", weight: 31, tags: [ops, release] }
+  - { id: "trade:discipline3:discipline_is_the_bridge", text: "Disziplin ist die Brücke zwischen Zielen und deren Erreichung.", author: "", weight: 31, tags: [trade, discipline] }
+  - { id: "psychology:fundamental_attribution_error:beware_fundamental_attribution_error", text: "Die Fehler anderer sind Charakter, deine sind Situation.", author: "", weight: 31, tags: [psychology, bias] }
+  - { id: "focus:saying_no:say_no_to_good_to_do_great", text: "Sage 'Nein' zu guten Dingen, um 'Ja' zu großartigen Dingen zu sagen.", author: "", weight: 31, tags: [focus, priority] }
+
+  - { id: "learning:just_in_time:learn_just_in_time", text: "Lerne genau dann, wenn du es brauchst.", author: "", weight: 30, tags: [learning, efficiency] }
+  - { id: "ops:yak_shaving:avoid_yak_shaving", text: "Vermeide 'Yak Shaving' (sich in Details verlieren).", author: "", weight: 30, tags: [ops, productivity] }
+  - { id: "trade:hope:hope_is_not_a_strategy", text: "Hoffnung ist keine Strategie.", author: "", weight: 30, tags: [trade, psychology] }
+  - { id: "life:regret:regret_what_you_didnt_do", text: "Menschen bereuen eher, was sie nicht getan haben.", author: "", weight: 30, tags: [life, regret] }
+  - { id: "stoic:opinion:choose_not_to_be_harmed", text: "Entscheide dich, nicht verletzt zu sein, und du wirst es nicht sein.", author: "Marc Aurel", weight: 30, tags: [stoic, opinion] }
+
+  - { id: "mindset:strong_beliefs:have_strong_beliefs_loosely_held", text: "Habe starke Überzeugungen, aber vertrete sie lose.", author: "", weight: 29, tags: [mindset, humility] }
+  - { id: "ops:api_first:design_api_first", text: "Entwickle nach dem 'API-First'-Ansatz.", author: "", weight: 29, tags: [ops, design] }
+  - { id: "trade:overfitting:beware_of_overfitting", text: "Hüte dich vor der Überanpassung an Vergangenheitsdaten.", author: "", weight: 29, tags: [trade, data] }
+  - { id: "psychology:maslows_hammer:if_all_you_have_is_a_hammer", text: "Wer einen Hammer hat, sieht überall Nägel.", author: "Maslows Hammer", weight: 29, tags: [psychology, bias] }
+  - { id: "focus:clarity:a_clear_mind_is_a_calm_mind", text: "Ein klarer Geist ist ein ruhiger Geist.", author: "", weight: 29, tags: [focus, clarity] }
+
+  - { id: "learning:see_one_do_one_teach_one:see_do_teach", text: "Einmal sehen, einmal tun, einmal lehren.", author: "", weight: 28, tags: [learning, technique] }
+  - { id: "ops:dogfooding:eat_your_own_dog_food", text: "Benutze deine eigenen Produkte (Dogfooding).", author: "", weight: 28, tags: [ops, quality] }
+  - { id: "trade:process_journal:journal_your_process_not_pnl", text: "Führe ein Journal über deinen Prozess, nicht über deinen Profit.", author: "", weight: 28, tags: [trade, review] }
+  - { id: "life:antifragile:become_antifragile", text: "Werde antifragil: Stärke dich durch Chaos.", author: "Nassim Taleb", weight: 28, tags: [life, resilience] }
+  - { id: "stoic:euthymia:achieve_euthymia", text: "Strebe nach innerer Ruhe (Euthymie).", author: "", weight: 28, tags: [stoic, mindset] }
+
+  - { id: "mindset:local_optimum:beware_the_local_optimum", text: "Hüte dich vor dem lokalen Optimum.", author: "", weight: 27, tags: [mindset, systems] }
+  - { id: "ops:cattle_not_pets:servers_are_cattle_not_pets", text: "Server sind Vieh, keine Haustiere.", author: "", weight: 27, tags: [ops, reliability] }
+  - { id: "trade:correlation_breakdown:correlations_go_to_one_in_a_crisis", text: "In einer Krise tendieren alle Korrelationen gegen eins.", author: "", weight: 27, tags: [trade, risk] }
+  - { id: "psychology:peer_pressure:choose_your_peers_wisely", text: "Deine Kollegen bestimmen deine Zukunft.", author: "", weight: 27, tags: [psychology, influence] }
+  - { id: "focus:eat_that_frog:eat_that_frog", text: "Erledige die schwierigste und wichtigste Aufgabe zuerst.", author: "", weight: 27, tags: [focus, productivity] }
+
+  - { id: "learning:feedback_loop:shorten_your_feedback_loop", text: "Verkürze deine Feedback-Schleife.", author: "", weight: 26, tags: [learning, loop] }
+  - { id: "ops:alert_fatigue:fight_alert_fatigue", text: "Zu viele Alarme führen zu Alarmmüdigkeit.", author: "", weight: 26, tags: [ops, monitoring] }
+  - { id: "trade:fat_tails:markets_have_fat_tails", text: "Märkte haben 'Fat Tails' (extreme Ereignisse sind häufiger als gedacht).", author: "", weight: 26, tags: [trade, risk] }
+  - { id: "life:accountability:take_extreme_ownership", text: "Übernimm extreme Verantwortung.", author: "Jocko Willink", weight: 26, tags: [life, ownership] }
+  - { id: "stoic:ataraxia:seek_ataraxia", text: "Suche die Seelenruhe (Ataraxie).", author: "", weight: 26, tags: [stoic, mindset] }
+
+  - { id: "mindset:compounding:compounding_is_the_eighth_wonder", text: "Der Zinseszins ist das achte Weltwunder.", author: "Einstein", weight: 25, tags: [mindset, compounding] }
+  - { id: "ops:simplicity2:simple_is_harder_than_complex", text: "Einfach ist schwerer als komplex.", author: "Steve Jobs", weight: 25, tags: [ops, simplicity] }
+  - { id: "trade:first_loss:your_first_loss_is_your_best_loss", text: "Dein erster Verlust ist dein bester Verlust.", author: "", weight: 25, tags: [trade, risk] }
+  - { id: "psychology:cognitive_dissonance:reduce_cognitive_dissonance", text: "Erkenne die Tendenz, dein eigenes Handeln zu rechtfertigen.", author: "", weight: 25, tags: [psychology, bias] }
+  - { id: "focus:meetings:most_meetings_should_be_emails", text: "Die meisten Meetings sollten E-Mails sein.", author: "", weight: 25, tags: [focus, communication] }
+
+  - { id: "learning:zone_of_proximal_development:learn_at_the_edge", text: "Lerne an der Grenze deiner Fähigkeiten.", author: "Wygotski", weight: 24, tags: [learning, technique] }
+  - { id: "ops:immutable_infrastructure:embrace_immutable_infrastructure", text: "Infrastruktur sollte unveränderlich sein: Ersetze, statt zu ändern.", author: "", weight: 24, tags: [ops, iac] }
+  - { id: "trade:revenge_trading:avoid_revenge_trading", text: "Vermeide Rache-Handel.", author: "", weight: 24, tags: [trade, emotion] }
+  - { id: "life:say_yes:say_yes_to_things_that_scare_you", text: "Sage 'Ja' zu Dingen, die dir Angst machen.", author: "", weight: 24, tags: [life, courage] }
+  - { id: "stoic:courage:courage_is_grace_under_pressure", text: "Mut ist Anmut unter Druck.", author: "Hemingway", weight: 24, tags: [stoic, courage] }

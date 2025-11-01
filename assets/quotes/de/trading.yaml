@@ -1,0 +1,34 @@
+version: 1
+pack_id: headerquotes_trading_de
+locale: de
+quotes:
+  - { id: "trading:plan:plan_the_trade", text: "Plane den Handel, handle den Plan.", author: "", weight: 95, tags: [trading, planning] }
+  - { id: "trading:risk:survive_first", text: "Überlebe zuerst.", author: "", weight: 94, tags: [trading, risk] }
+  - { id: "trading:edge:trade_your_edge", text: "Handle deinen Vorteil, nicht den eines anderen.", author: "", weight: 93, tags: [trading, edge] }
+  - { id: "trading:setup:only_high_quality", text: "Handle nur hochwertige Setups.", author: "", weight: 92, tags: [trading, setup] }
+  - { id: "trading:execution:wait_for_signal", text: "Warte auf das Signal.", author: "", weight: 92, tags: [trading, execution] }
+  - { id: "trading:risk:cut_losses_fast", text: "Begrenze Verluste schnell, ohne Zögern.", author: "", weight: 91, tags: [trading, risk] }
+  - { id: "trading:let:let_winners_run", text: "Lass deine Gewinner laufen.", author: "", weight: 91, tags: [trading, trend] }
+  - { id: "trading:sizing:size_is_edge", text: "Die Positionsgröße ist dein Vorteil.", author: "", weight: 90, tags: [trading, sizing] }
+  - { id: "trading:journal:journal_builds_alpha", text: "Das Journal schafft Alpha.", author: "", weight: 90, tags: [trading, journal] }
+  - { id: "trading:discipline:trade_less_better", text: "Handle weniger, handle besser.", author: "", weight: 90, tags: [trading, discipline] }
+  - { id: "trading:liquidity:respect_liquidity", text: "Respektiere die Liquidität.", author: "", weight: 89, tags: [trading, liquidity] }
+  - { id: "trading:trend:ride_the_trend", text: "Trend vor Vorhersage.", author: "", weight: 89, tags: [trading, trend] }
+  - { id: "trading:news:beware_news", text: "Lass dich nicht von Nachrichten beeinflussen.", author: "", weight: 89, tags: [trading, news] }
+  - { id: "trading:setup:avoid_meh_setups", text: "Lehne mittelmäßige Setups ab.", author: "", weight: 88, tags: [trading, setup] }
+  - { id: "trading:risk:respect_volatility", text: "Vergiss die Volatilität nicht.", author: "", weight: 88, tags: [trading, volatility] }
+  - { id: "trading:review:one_change_each_cycle", text: "Ändere immer nur eine Sache auf einmal.", author: "", weight: 88, tags: [trading, review] }
+  - { id: "trading:execution:never_chase", text: "Jage niemals hinterher.", author: "", weight: 87, tags: [trading, execution] }
+  - { id: "trading:patience:cash_is_position", text: "Bargeld ist auch eine Position.", author: "", weight: 87, tags: [trading, patience] }
+  - { id: "trading:macro:respect_regime_change", text: "Respektiere Regimewechsel.", author: "", weight: 87, tags: [trading, macro] }
+  - { id: "trading:setup:trade_your_playbook", text: "Führe nur dein eigenes Playbook aus.", author: "", weight: 87, tags: [trading, setup] }
+  - { id: "trading:process:process_over_outcome", text: "Prozess vor Ergebnis.", author: "", weight: 86, tags: [trading, process] }
+  - { id: "trading:review:tag_trades", text: "Verschlagworte deine Trades.", author: "", weight: 86, tags: [trading, review] }
+  - { id: "trading:emotion:trade_calm", text: "Gelassenheit ist ein Vorteil.", author: "", weight: 86, tags: [trading, emotion] }
+  - { id: "trading:prep:prepare_when_calm", text: "Bereite dich in ruhigen Zeiten vor.", author: "", weight: 86, tags: [trading, prep] }
+  - { id: "trading:risk:position_size_by_risk", text: "Dimensionierung nach Risiko.", author: "", weight: 85, tags: [trading, sizing] }
+  - { id: "trading:edge:know_your_numbers", text: "Deine Zahlen sind dein Vorteil.", author: "", weight: 85, tags: [trading, stats] }
+  - { id: "trading:setup:entry_exit_defined", text: "Definiere zuerst Ein- und Ausstieg.", author: "", weight: 85, tags: [trading, setup] }
+  - { id: "trading:risk:risk_is_price", text: "Risiko ist Lehrgeld.", author: "", weight: 85, tags: [trading, risk] }
+  - { id: "trading:liquidity:avoid_illiquid", text: "Illiquidität ist ein Risiko.", author: "", weight: 84, tags: [trading, liquidity] }
+  - { id: "trading:review:postmortem_culture", text: "Nachbesprechungen fördern das Wachstum.", author: "", weight: 84, tags: [trading, review] }

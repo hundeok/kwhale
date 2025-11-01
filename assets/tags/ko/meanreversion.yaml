@@ -1,0 +1,16 @@
+version: 1
+pack_id: meanreversion_ko_v1
+locale: ko
+tags:
+  thesis:
+    - { id: "thesis:mr:first_bounce", text: "첫 되돌림만 노림", weight: 78, group: "pattern" }
+    - { id: "thesis:mr:gap_fill", text: "갭 메우기 시나리오", weight: 66, group: "pattern" }
+  action:
+    - { id: "action:mr:buy_washout_small", text: "세게 빠질 때 소량 진입", weight: 72, group: "entry" }
+    - { id: "action:mr:add_near_prev_low", text: "이전 저점 부근 추가", weight: 66, group: "entry" }
+    - { id: "action:mr:trim_into_rebound", text: "튀어오를 때 분할 청산", weight: 70, group: "exit" }
+  horizon:
+    - { id: "horizon:mr:2_5d", text: "2~5일 보유", weight: 66, group: "time" }
+  psychology:
+    - { id: "psych:mr:patience", text: "급하지 않게 기다리기", weight: 66, group: "discipline" }
+    - { id: "psych:mr:no_blind_avg", text: "묻지마 물타기 금지", weight: 74, group: "discipline" }

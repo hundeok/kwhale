@@ -1,0 +1,19 @@
+version: 1
+pack_id: entry_exit_ko_v1
+locale: ko
+tags:
+  action:
+    - { id: "action:entry:first_pullback", text: "첫 눌림 진입", weight: 76, group: "entry" }
+    - { id: "action:entry:near_vwap", text: "VWAP 부근 진입", weight: 68, group: "entry" }
+    - { id: "action:entry:opening_drive", text: "오프닝 드라이브 동승", weight: 64, group: "entry" }
+    - { id: "action:entry:limit_order_patience", text: "지정가 천천히 대기", weight: 62, group: "entry" }
+    - { id: "action:sizing:half_size_start", text: "반 사이즈로 시작", weight: 74, group: "sizing" }
+    - { id: "action:sizing:add_if_valid", text: "시나리오 유효 시 증액", weight: 70, group: "sizing" }
+    - { id: "action:exit:trim_into_strength", text: "강세에 분할 청산", weight: 72, group: "exit" }
+    - { id: "action:exit:trail_stop", text: "트레일링 스탑", weight: 70, group: "exit" }
+    - { id: "action:exit:cut_if_invalid", text: "무효 신호 시 즉시 컷", weight: 82, group: "risk" }
+  thesis:
+    - { id: "thesis:risk:r_multiple_1to2", text: "R/R 1:2 이상 목표", weight: 66, group: "risk" }
+    - { id: "thesis:risk:time_stop", text: "시간 손절(시한부)", weight: 60, group: "risk" }
+  psychology:
+    - { id: "psych:sizing:avoid_allin", text: "몰빵 금지", weight: 80, group: "discipline" }

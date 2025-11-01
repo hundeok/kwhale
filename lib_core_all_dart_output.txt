@@ -1,0 +1,4480 @@
+\n\n// ====== lib/core/di/kw_providers.dart ======\n
+// lib/core/di/kw_providers.dart
+//
+// Global DI wiring (Riverpod)
+//
+// 계층 구조:
+//   0. AppConfig               런타임 설정/플래그/TTL 등
+//   1. HiveService             로컬 Hive 핸들러
+//   2. KWLocalDS               Hive box + 인덱스 접근자
+//   3. KWIngestDS              seed json → Hive 적재/스냅샷
+//   4. KWRepositoryImpl        로컬 스냅샷을 Domain DTO로 변환/조회
+//   5. KWCacheDataSource       (TTL 캐시; 미래 확장)
+//   6. BootstrapUseCase        앱 첫 구동시 데이터 준비
+//   7. UseCase providers       화면 기능단위 유스케이스 주입
+//   8. Screen-level providers  실제 위젯에서 watch()하는 high-level FutureProvider들
+//
+// 📌 규칙
+// - 화면(UI)은 Repo 직접 접근 금지. 무조건 여기서 노출한 high-level provider만 watch.
+// - 데이터가 화면에 필요하면 DTO/UseCase/Repo 쪽에 필드를 추가해서 끌어올린다.
+//   (UI에서 mock/placeholder 절대 금지)
+// - Provider 네이밍은 아래에서 정의한 이름만 사용. 바꾸지 말 것.
+// - main()에서 HiveService / AppConfig / BootstrapUseCase를 overrideWithValue()
+//   로 주입하면 prod 플로우 완성. override 안 한 테스트/스토리북은
+//   여기 fallback 로직으로 안전하게 돌아간다.
+//
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../config/app_config.dart';
+import '../services/hive_service.dart';
+import '../common/kw_types.dart'; // BBox, GeoPin, *VM DTO들
+import '../bridge/signal_bus.dart';
+
+import '../../data/constants/index_keys.dart' show tileZoomDefault; // ✅ 지도 줌 기본값은 여기(공용 상수)에서만 가져온다
+import '../../data/datasources/kw_local_ds.dart';
+import '../../data/datasources/kw_ingest_ds.dart';
+import '../../data/datasources/kw_cache_ds.dart';
+import '../../data/repositories/kw_repository_impl.dart';
+import '../../domain/entities/filing.dart';
+
+
+import '../../domain/entities/asset.dart';
+import '../../domain/repositories/kw_repository.dart';
+
+// 유스케이스들 (최신 구조: domain/usecases/usecases.dart 에 묶여있음)
+import '../../domain/usecases/usecases.dart'
+    show
+        // 대시보드/통계
+        LoadDashboardSnapshotUseCase,
+        LoadRealEstateStatsUseCase,
+        LoadVehicleStatsUseCase,
+        LoadTopHoldingsSectionUseCase,
+        // 지도
+        QueryMapBBoxUseCase,
+        // 검색 (새 구조)
+        SearchGlobalUseCase,
+        // 자산
+        GetAssetUseCase,
+        LoadAssetDetailUseCase,
+        GetAllAssetsUseCase,
+        // 👇 인물 축
+        LoadPersonSnapshotUseCase,
+        GetPersonAssetsUseCase,
+        GetPersonFilingsUseCase,
+        // 👇 전체 신고서
+        LoadAllFilingsUseCase,
+        // 👇 새로 추가된 신고서 관련 유즈케이스
+        LoadFilingsByPersonUseCase,
+        LoadFilingDetailUseCase,
+        ListFilingsUseCase;
+
+// 부트스트랩 유즈케이스
+import '../../domain/usecases/bootstrap_usecase.dart';
+
+/// ─────────────────────────────────────────────────────────
+/// 0. AppConfig
+///
+/// prod:
+///   final cfg = await AppConfig.initFromEnvironment();
+///   ProviderScope(overrides: [appConfigProvider.overrideWithValue(cfg)], ...)
+///
+/// storybook / 테스트:
+///   override 안 하면 dev() 프리셋 사용.
+/// ─────────────────────────────────────────────────────────
+final appConfigProvider = Provider<AppConfig>((ref) {
+  return AppConfig.dev();
+});
+
+/// 대안: 환경변수/빌드타임 값으로 AppConfig를 만들고 싶을 때 직접 watch.
+/// prod main()에서 이걸 굳이 쓰진 않아도 됨.
+final appConfigFutureProvider =
+    FutureProvider.autoDispose<AppConfig>((ref) async {
+  // 환경 기반 초기화도 한 번만 만들고 싶으면 keepAlive
+  ref.keepAlive();
+  return AppConfig.initFromEnvironment();
+});
+
+/// ─────────────────────────────────────────────────────────
+/// 1. HiveService
+///
+/// HiveService는 Hive.initFlutter(), box open, etc.
+/// prod main()에서 미리 init/openKWhaleBoxes()까지 끝낸 인스턴스를
+/// kwHiveServiceProvider.overrideWithValue(hiveService) 로 넘겨주는 게 베스트.
+///
+/// override 안 하면 여기서 새 HiveService() 만든다.
+/// 이후 단계에서 hive.init()은 멱등 호출.
+/// ─────────────────────────────────────────────────────────
+final kwHiveServiceProvider = Provider<HiveService>((ref) {
+  return HiveService();
+});
+
+/// ─────────────────────────────────────────────────────────
+/// 2. Local DS (KWLocalDS)
+///
+/// KWLocalDS:
+///   - persons / filings / assets / holdings / stats / indexes 박스 래퍼
+///   - 스키마 버전 관리 및 인덱스 접근(helper)
+///
+/// 내부에서 hive.init() / ds.init()을 멱등 호출하므로
+/// override 없이 테스트에서도 살아남음.
+/// ─────────────────────────────────────────────────────────
+final kwLocalDsProvider =
+    FutureProvider.autoDispose<KWLocalDS>((ref) async {
+  // 👉 이 레벨은 앱 전체에서 공유해야 하니까 살려둔다
+  ref.keepAlive();
+
+  final hive = ref.watch(kwHiveServiceProvider);
+
+  // 멱등: 여러 번 불러도 내부에서 이미 init된 경우 no-op
+  await hive.init();
+
+  final ds = KWLocalDS(hive);
+  await ds.init(); // openKWhaleBoxes() + schema version 확인 등
+  return ds;
+});
+
+/// ─────────────────────────────────────────────────────────
+/// 3. Ingest DS (KWIngestDS)
+///
+/// 역할:
+///  - bundled seed (예: assets/kwhale_data.json) 읽어서 Hive에 적재
+///  - stats 스냅샷/메타 저장
+///
+/// ingestFromAssets() 실행 자체는 BootstrapUseCase가 담당.
+/// 여기서는 인스턴스만 조립해 둠.
+/// ─────────────────────────────────────────────────────────
+final kwIngestProvider =
+    FutureProvider.autoDispose<KWIngestDS>((ref) async {
+  ref.keepAlive();
+
+  final local = await ref.watch(kwLocalDsProvider.future);
+  return KWIngestDS(local);
+});
+
+/// ─────────────────────────────────────────────────────────
+/// 4. Repository (KWRepositoryImpl)
+///
+/// Repository는 완전히 로컬 조회 전용:
+///   - loadDashboardSnapshot()
+///   - loadRealEstateStats()
+///   - loadVehicleStats()
+///   - loadTopHoldingsSection()
+///   - queryMapByBBox()
+///   - search()
+///   - getAssetById()
+///   - loadAssetDetail()
+///   - loadPersonSnapshot()
+///   - getAssetsByPerson()
+///   - getFilingsByPerson()
+///   - getAllAssets()
+///   - getAllFilings()
+///
+/// UI 레이어는 Repo를 직접 몰라도 된다. 아래 UseCase providers만 의존하게 할 것.
+/// ─────────────────────────────────────────────────────────
+final kwRepositoryProvider =
+    FutureProvider.autoDispose<KWRepository>((ref) async {
+  ref.keepAlive();
+
+  final local = await ref.watch(kwLocalDsProvider.future);
+  return KWRepositoryImpl(local);
+});
+
+/// ─────────────────────────────────────────────────────────
+/// 5. Cache DS (KWCacheDataSource)
+///
+/// 향후 확장용 TTL 캐시:
+///  - Person 상세
+///  - HoldingsByPerson
+///  - SearchResult 등
+///
+/// 프로토콜:
+///   호출자가 isExpired() → get() 순서로 써야 하는 형태라서
+///   자동 갱신 로직은 아직 붙이지 않았다.
+/// ─────────────────────────────────────────────────────────
+final kwCacheProvider =
+    FutureProvider.autoDispose<KWCacheDataSource>((ref) async {
+  ref.keepAlive();
+
+  final hive = ref.watch(kwHiveServiceProvider);
+  await hive.init(); // 멱등
+
+  final cfg = ref.watch(appConfigProvider);
+
+  return KWCacheDataSource(
+    box: hive.cacheBox,
+    config: cfg,
+  );
+});
+
+/// ─────────────────────────────────────────────────────────
+/// 6. BootstrapUseCase
+///
+/// BootstrapUseCase = "앱 첫 구동 준비" 총괄:
+///   - Hive 박스 준비 (local.init 등)
+///   - ingest.needsIngest() 확인 후 seed 적재
+///   - 통계/인덱스 warmup()
+///
+/// 여기서 두 가지 provider를 제공:
+///
+/// (1) bootstrapUseCaseProvider
+///     - 기본 구현은 UnimplementedError를 던진다.
+///       → prod main()에서 overrideWithValue(...)로 진짜 인스턴스를 넣어서 사용.
+///       → override 안 하면 watch/read 시 의도적으로 crash.
+///       (강제 의존을 명확히 하려는 목적)
+///
+/// (2) bootstrapUseCaseSafeProvider
+///     - 우리가 여기서 안전하게 조립한 fallback (FutureProvider)
+///     - 테스트나 스토리북, 심지어 prod에서도 그냥 이걸 써도 된다.
+///       즉 override 없이도 "동작 가능한" 경로.
+///
+/// kwBootstrapProvider
+///     - 실제 bootstrapUseCaseSafeProvider를 불러서
+///       bootstrap 실행하고 진행 상황/완료 signalBus로 broadcast.
+/// ─────────────────────────────────────────────────────────
+
+// (1) 강제 override 버전
+final bootstrapUseCaseProvider = Provider<BootstrapUseCase>((ref) {
+  throw UnimplementedError(
+    'bootstrapUseCaseProvider 기본 구현은 비워져 있습니다.\n'
+    '→ main()에서 ProviderScope.overrides 로 overrideWithValue(...) 해주세요.\n'
+    '→ override 없이 ref.watch()/ref.read() 하면 의도적으로 crash 납니다.',
+  );
+});
+
+// (2) fallback / 안전조립 버전
+final bootstrapUseCaseSafeProvider =
+    FutureProvider.autoDispose<BootstrapUseCase>((ref) async {
+  ref.keepAlive();
+
+  final hive = ref.watch(kwHiveServiceProvider);
+  await hive.init();
+
+  final cfg = ref.watch(appConfigProvider);
+  final local = await ref.watch(kwLocalDsProvider.future);
+  final ingest = await ref.watch(kwIngestProvider.future);
+
+  return BootstrapUseCase(
+    hive: hive,
+    config: cfg,
+    local: local,
+    ingest: ingest,
+  );
+});
+
+// 실제 bootstrap 실행 + signalBus broadcast
+final kwBootstrapProvider =
+    FutureProvider.autoDispose<void>((ref) async {
+  ref.keepAlive();
+
+  // 우선순위:
+  // 1) 사용자가 main()에서 bootstrapUseCaseProvider를 override 했으면 그걸 쓰고
+  // 2) 아니면 우리가 조립한 safe 버전을 쓴다.
+  BootstrapUseCase? uc;
+  try {
+    uc = ref.read(bootstrapUseCaseProvider);
+  } catch (_) {
+    uc = await ref.watch(bootstrapUseCaseSafeProvider.future);
+  }
+
+  await uc!(
+    onStatus: (stage, progress) {
+      // 진행중 신호 (sticky=false)
+      try {
+        final bus = ref.read(signalBusProvider);
+        bus.emitType(
+          'kwhale.bootstrap.progress',
+          {
+            'stage': stage,
+            'progress': progress,
+          },
+          false,
+        );
+      } catch (_) {
+        // signalBus 미연결 환경(테스트 등)에서는 무시
+      }
+    },
+  );
+
+  // 완료 신호 (sticky=true → 늦게 구독해도 "ready" 즉시 감지 가능)
+  try {
+    final bus = ref.read(signalBusProvider);
+    bus.emitType(
+      'kwhale.bootstrap.ready',
+      {
+        'ts': DateTime.now().toUtc().toIso8601String(),
+      },
+      true,
+    );
+  } catch (_) {
+    // same: signalBus optional
+  }
+});
+
+/// ─────────────────────────────────────────────────────────
+/// 7. UseCase providers
+///
+/// UI/ViewModel은 Repo를 몰라도 된다.
+/// 여기 FutureProvider들이 실제 유스케이스 인스턴스를 제공하고,
+/// 화면 단 Provider들은 이걸 불러서 DTO를 만든다.
+///
+/// 전부 FutureProvider인 이유:
+///   - kwRepositoryProvider가 FutureProvider라 await 필요.
+/// ─────────────────────────────────────────────────────────
+
+// 대시보드 전체 스냅샷
+final loadDashboardSnapshotUseCaseProvider =
+    FutureProvider.autoDispose<LoadDashboardSnapshotUseCase>((ref) async {
+  ref.keepAlive();
+
+  final repo = await ref.watch(kwRepositoryProvider.future);
+  return LoadDashboardSnapshotUseCase(repo);
+});
+
+// 부동산 지역 breakdown
+final loadRealEstateStatsUseCaseProvider =
+    FutureProvider.autoDispose<LoadRealEstateStatsUseCase>((ref) async {
+  ref.keepAlive();
+
+  final repo = await ref.watch(kwRepositoryProvider.future);
+  return LoadRealEstateStatsUseCase(repo);
+});
+
+// 차량 통계
+final loadVehicleStatsUseCaseProvider =
+    FutureProvider.autoDispose<LoadVehicleStatsUseCase>((ref) async {
+  ref.keepAlive();
+
+  final repo = await ref.watch(kwRepositoryProvider.future);
+  return LoadVehicleStatsUseCase(repo);
+});
+
+// 자산유형별 상위 보유 랭킹 섹션
+final loadTopHoldingsSectionUseCaseProvider =
+    FutureProvider.autoDispose<LoadTopHoldingsSectionUseCase>((ref) async {
+  ref.keepAlive();
+
+  final repo = await ref.watch(kwRepositoryProvider.future);
+  return LoadTopHoldingsSectionUseCase(repo);
+});
+
+// 지도 BBox 클러스터
+final queryMapBBoxUseCaseProvider =
+    FutureProvider.autoDispose<QueryMapBBoxUseCase>((ref) async {
+  ref.keepAlive();
+
+  final repo = await ref.watch(kwRepositoryProvider.future);
+  return QueryMapBBoxUseCase(repo);
+});
+
+// 🔁 전역 검색 (새 구조)
+final searchGlobalUseCaseProvider =
+    FutureProvider.autoDispose<SearchGlobalUseCase>((ref) async {
+  ref.keepAlive();
+
+  final repo = await ref.watch(kwRepositoryProvider.future);
+  return SearchGlobalUseCase(repo);
+});
+
+// 단일 자산 라이트 조회
+final getAssetUseCaseProvider =
+    FutureProvider.autoDispose<GetAssetUseCase>((ref) async {
+  ref.keepAlive();
+
+  final repo = await ref.watch(kwRepositoryProvider.future);
+  return GetAssetUseCase(repo);
+});
+
+// 자산 상세 풀 뷰 조회
+final loadAssetDetailUseCaseProvider =
+    FutureProvider.autoDispose<LoadAssetDetailUseCase>((ref) async {
+  ref.keepAlive();
+
+  final repo = await ref.watch(kwRepositoryProvider.future);
+  return LoadAssetDetailUseCase(repo);
+});
+
+// ✅ 전체 자산 조회 (리스트 화면/필터 화면 공통 사용)
+final getAllAssetsUseCaseProvider =
+    FutureProvider.autoDispose<GetAllAssetsUseCase>((ref) async {
+  ref.keepAlive();
+
+  final repo = await ref.watch(kwRepositoryProvider.future);
+  return GetAllAssetsUseCase(repo);
+});
+
+// 👇 인물 프로필/신고/자산 유즈케이스 3종
+final loadPersonSnapshotUseCaseProvider =
+    FutureProvider.autoDispose<LoadPersonSnapshotUseCase>((ref) async {
+  ref.keepAlive();
+
+  final repo = await ref.watch(kwRepositoryProvider.future);
+  return LoadPersonSnapshotUseCase(repo);
+});
+
+final getPersonAssetsUseCaseProvider =
+    FutureProvider.autoDispose<GetPersonAssetsUseCase>((ref) async {
+  ref.keepAlive();
+
+  final repo = await ref.watch(kwRepositoryProvider.future);
+  return GetPersonAssetsUseCase(repo);
+});
+
+final getPersonFilingsUseCaseProvider =
+    FutureProvider.autoDispose<GetPersonFilingsUseCase>((ref) async {
+  ref.keepAlive();
+
+  final repo = await ref.watch(kwRepositoryProvider.future);
+  return GetPersonFilingsUseCase(repo);
+});
+
+// ✅ 전체 신고서 유즈케이스
+final loadAllFilingsUseCaseProvider =
+    FutureProvider.autoDispose<LoadAllFilingsUseCase>((ref) async {
+  ref.keepAlive();
+
+  final repo = await ref.watch(kwRepositoryProvider.future);
+  return LoadAllFilingsUseCase(repo);
+});
+
+// ✅ (추가) 사람 기준 신고서 유즈케이스
+final loadFilingsByPersonUseCaseProvider =
+    FutureProvider.autoDispose<LoadFilingsByPersonUseCase>((ref) async {
+  ref.keepAlive();
+
+  final repo = await ref.watch(kwRepositoryProvider.future);
+  return LoadFilingsByPersonUseCase(repo);
+});
+
+// ✅ (추가) 단일 신고서 디테일 유즈케이스
+final loadFilingDetailUseCaseProvider =
+    FutureProvider.autoDispose<LoadFilingDetailUseCase>((ref) async {
+  ref.keepAlive();
+
+  final repo = await ref.watch(kwRepositoryProvider.future);
+  return LoadFilingDetailUseCase(repo);
+});
+
+// ✅ (추가) 조건부 신고서 리스트 유즈케이스
+final listFilingsUseCaseProvider =
+    FutureProvider.autoDispose<ListFilingsUseCase>((ref) async {
+  ref.keepAlive();
+
+  final repo = await ref.watch(kwRepositoryProvider.future);
+  return ListFilingsUseCase(repo);
+});
+
+// ─────────────────────────────────────────────────────────
+/// Insights 전용 묶음 (대시보드 + 3종 홀딩 한 번에)
+class InsightsData {
+  final DashboardSnapshotVM dash;
+  final TopHoldingsSectionVM stocks;
+  final TopHoldingsSectionVM crypto;
+  final TopHoldingsSectionVM estate;
+
+  const InsightsData({
+    required this.dash,
+    required this.stocks,
+    required this.crypto,
+    required this.estate,
+  });
+}
+
+// 3개 다 한 번에 불러서 캐싱
+final kwInsightsDataProvider =
+    FutureProvider.autoDispose<InsightsData>((ref) async {
+  // 이 페이지는 탭만 바꿔서 계속 볼 거라 살려두는 게 이득
+  ref.keepAlive();
+
+  // 1) 대시보드
+  final dash = await ref.watch(kwDashboardProvider.future);
+
+  // 2) 홀딩 유즈케이스 한 번만 가져와서
+  final uc = await ref.watch(loadTopHoldingsSectionUseCaseProvider.future);
+
+  // 3) 3종 순차 호출
+  final stocks = await uc(assetType: 'stock', limit: 100);
+  final crypto = await uc(assetType: 'digitalAsset', limit: 100);
+  final estate = await uc(assetType: 'building', limit: 100);
+
+  return InsightsData(
+    dash: dash,
+    stocks: stocks,
+    crypto: crypto,
+    estate: estate,
+  );
+});
+
+
+/// ─────────────────────────────────────────────────────────
+/// 8. 화면 바인딩용 high-level providers
+///
+/// 여기서 실제로 DTO를 꺼내 쓴다.
+/// 위젯은 아래 provider들을 바로 watch()하면 된다.
+/// ─────────────────────────────────────────────────────────
+
+// 홈 대시보드 전체 스냅샷 (DashboardSnapshotVM)
+final kwDashboardProvider =
+    FutureProvider.autoDispose<DashboardSnapshotVM>((ref) async {
+  final uc =
+      await ref.watch(loadDashboardSnapshotUseCaseProvider.future);
+  return uc();
+});
+
+// 부동산 테이블용 (RealEstateStatsVM)
+final kwRealEstateStatsProvider =
+    FutureProvider.autoDispose<RealEstateStatsVM>((ref) async {
+  final uc =
+      await ref.watch(loadRealEstateStatsUseCaseProvider.future);
+  return uc();
+});
+
+// 차량 통계 카드용 (VehicleStatsVM)
+final kwVehicleStatsProvider =
+    FutureProvider.autoDispose<VehicleStatsVM>((ref) async {
+  final uc = await ref.watch(loadVehicleStatsUseCaseProvider.future);
+  return uc();
+});
+
+// 특정 자산 타입 상위 보유 랭킹 섹션 (TopHoldingsSectionVM)
+final kwTopHoldingsSectionProvider =
+    FutureProvider.family.autoDispose<TopHoldingsSectionVM,
+        ({String assetType, int limit})>((ref, args) async {
+  final uc =
+      await ref.watch(loadTopHoldingsSectionUseCaseProvider.future);
+  return uc(
+    assetType: args.assetType,
+    limit: args.limit,
+  );
+});
+
+/// 지도/BBox 파라미터 DTO (UI → provider.family 에 넘길 입력 모델)
+class KwMapQueryParams {
+  final double minLat;
+  final double minLng;
+  final double maxLat;
+  final double maxLng;
+  final int zoom;
+  final String? typeName;
+
+  const KwMapQueryParams(
+    this.minLat,
+    this.minLng,
+    this.maxLat,
+    this.maxLng, {
+    this.zoom = tileZoomDefault,
+    this.typeName,
+  });
+}
+
+// 지도 클러스터 핀들 (List<GeoPin>)
+final kwMapPinsProvider = FutureProvider.family
+    .autoDispose<List<GeoPin>, KwMapQueryParams>((ref, p) async {
+  final uc = await ref.watch(queryMapBBoxUseCaseProvider.future);
+  return uc(
+    bbox: BBox(p.minLat, p.minLng, p.maxLat, p.maxLng),
+    zoom: p.zoom,
+    typeName: p.typeName,
+  );
+});
+
+// 🔁 전역 검색(SearchResult)
+final kwSearchProvider =
+    FutureProvider.family.autoDispose<SearchResult, String>(
+        (ref, query) async {
+  final uc = await ref.watch(searchGlobalUseCaseProvider.future);
+  return uc(
+    query,
+    limitPerSection: 30,
+  );
+});
+
+// 자산 라이트 프리뷰 (Asset?)
+final kwAssetPreviewProvider =
+    FutureProvider.family.autoDispose<Asset?, String>(
+        (ref, assetId) async {
+  final uc = await ref.watch(getAssetUseCaseProvider.future);
+  return uc(assetId);
+});
+
+// 자산 풀 디테일 (AssetDetailVM?)
+final kwAssetDetailProvider =
+    FutureProvider.family.autoDispose<AssetDetailVM?, String>(
+        (ref, assetId) async {
+  final uc = await ref.watch(loadAssetDetailUseCaseProvider.future);
+  return uc(assetId);
+});
+
+// ✅ 전체 자산 (List<Asset>)
+final kwAllAssetsProvider =
+    FutureProvider.autoDispose<List<Asset>>((ref) async {
+  final uc = await ref.watch(getAllAssetsUseCaseProvider.future);
+  return uc();
+});
+
+// 👇 인물 프로필 (PersonSnapshotVM?)
+final kwPersonSnapshotProvider =
+    FutureProvider.family.autoDispose<PersonSnapshotVM?, String>(
+        (ref, personId) async {
+  final uc = await ref.watch(loadPersonSnapshotUseCaseProvider.future);
+  return uc(personId);
+});
+
+// 👇 인물 → 자산들 (List<Asset>)
+final kwPersonAssetsProvider =
+    FutureProvider.family.autoDispose<List<Asset>, String>(
+        (ref, personId) async {
+  final uc = await ref.watch(getPersonAssetsUseCaseProvider.future);
+  return uc(personId);
+});
+
+// 👇 인물 → 신고서들 (기존 VM 라인)
+final kwPersonFilingsProvider =
+    FutureProvider.family.autoDispose<List<FilingVM>, String>(
+        (ref, personId) async {
+  final uc = await ref.watch(getPersonFilingsUseCaseProvider.future);
+  return uc(personId);
+});
+
+// ✅ 전체 신고서 (List<FilingVM>)
+final kwAllFilingsProvider =
+    FutureProvider.autoDispose<List<FilingVM>>((ref) async {
+  final uc = await ref.watch(loadAllFilingsUseCaseProvider.future);
+  return uc();
+});
+
+// ✅ (추가) 인물 기준 신고서 (LoadFilingsByPersonUseCase 직접 사용)
+final kwPersonFilingsStrictProvider =
+    FutureProvider.family.autoDispose<List<FilingVM>, String>(
+        (ref, personId) async {
+  final uc = await ref.watch(loadFilingsByPersonUseCaseProvider.future);
+  return uc(personId);
+});
+
+// ✅ 단일 신고서 디테일 (usecase가 Filing을 주니까 그대로 노출)
+final kwFilingDetailProvider =
+    FutureProvider.family.autoDispose<Filing?, String>(
+        (ref, filingId) async {
+  final uc = await ref.watch(loadFilingDetailUseCaseProvider.future);
+  return uc(filingId); // 여기서 uc(...)는 Filing? 리턴
+});
+
+// ✅ 조건부 신고서 리스트 (usecase도 Filing 리스트라고 가정)
+final kwFilingsListProvider =
+    FutureProvider.autoDispose<List<Filing>>((ref) async {
+  final uc = await ref.watch(listFilingsUseCaseProvider.future);
+  return uc();
+});
+
+// 🔽 자산 리스트 파생용 (AssetListPage 등 공용으로 쓰기)
+
+// 1) Asset -> RowVM 변환 소스
+final kwAssetRowVmSourceProvider = Provider<List<AssetRowVM>>((ref) {
+  final asyncRaw = ref.watch(kwAllAssetsProvider);
+  return asyncRaw.maybeWhen(
+    data: (raw) {
+      return raw.map((a) {
+        final typeName =
+            (a.typeName.isNotEmpty ? a.typeName : a.category).toLowerCase();
+        final declared = a.declaredPeriod;
+        final yearStr = (declared.isNotEmpty && declared != '0000-00')
+            ? declared.substring(0, 4)
+            : '미상';
+
+        return AssetRowVM(
+          id: a.id,
+          title: a.detail?.isNotEmpty == true
+              ? a.detail!
+              : (a.typeName.isNotEmpty ? a.typeName : '이름 없는 자산'),
+          subtitle: a.address,
+          owner: a.owner.isNotEmpty ? a.owner : '미상',
+          amount: a.valuation,
+          kind: _mapAssetKind(typeName),
+          year: yearStr,
+        );
+      }).toList(growable: false);
+    },
+    orElse: () => const [],
+  );
+});
+
+// 2) 연도 목록
+final kwAssetYearsProvider = Provider<List<String>>((ref) {
+  final list = ref.watch(kwAssetRowVmSourceProvider);
+  final set = <String>{};
+  for (final e in list) {
+    set.add(e.year);
+  }
+  final years = set.toList()
+    ..sort((a, b) {
+      if (a == '미상') return 1;
+      if (b == '미상') return -1;
+      return b.compareTo(a);
+    });
+  return ['전체', ...years];
+});
+
+// 3) 필터 파라미터
+class AssetListQuery {
+  const AssetListQuery({
+    required this.kind,
+    required this.year,
+    required this.sort,
+    required this.query,
+  });
+
+  final AssetKind kind;
+  final String year;
+  final AssetSort sort;
+  final String query;
+
+  @override
+  bool operator ==(Object other) {
+    return other is AssetListQuery &&
+        other.kind == kind &&
+        other.year == year &&
+        other.sort == sort &&
+        other.query == query;
+  }
+
+  @override
+  int get hashCode => Object.hash(kind, year, sort, query);
+}
+
+// 4) 필터만 적용한 리스트
+final kwAssetListFilteredProvider =
+    Provider.family<List<AssetRowVM>, AssetListQuery>((ref, q) {
+  final src = ref.watch(kwAssetRowVmSourceProvider);
+  List<AssetRowVM> list = src;
+
+  if (q.kind != AssetKind.all) {
+    list = list.where((e) => e.kind == q.kind).toList();
+  }
+  if (q.year != '전체') {
+    list = list.where((e) => e.year == q.year).toList();
+  }
+  if (q.query.isNotEmpty) {
+    final qq = q.query.toLowerCase();
+    list = list.where((e) {
+      return e.title.toLowerCase().contains(qq) ||
+          (e.subtitle?.toLowerCase().contains(qq) ?? false) ||
+          e.owner.toLowerCase().contains(qq);
+    }).toList();
+  }
+
+  list.sort((a, b) {
+    switch (q.sort) {
+      case AssetSort.amountDesc:
+        return b.amount.compareTo(a.amount);
+      case AssetSort.amountAsc:
+        return a.amount.compareTo(b.amount);
+      case AssetSort.nameAsc:
+        return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+    }
+  });
+
+  return list;
+});
+
+// 5) 페이지네이션까지 포함
+class AssetListViewArgs {
+  const AssetListViewArgs({
+    required this.query,
+    required this.visibleCount,
+  });
+
+  final AssetListQuery query;
+  final int visibleCount;
+
+  @override
+  bool operator ==(Object other) {
+    return other is AssetListViewArgs &&
+        other.visibleCount == visibleCount &&
+        other.query == query;
+  }
+
+  @override
+  int get hashCode => Object.hash(query, visibleCount);
+}
+
+class AssetListPageVM {
+  const AssetListPageVM({
+    required this.items,
+    required this.total,
+    required this.hasMore,
+    required this.left,
+  });
+
+  final List<AssetRowVM> items;
+  final int total;
+  final bool hasMore;
+  final int left;
+}
+
+final kwAssetListPagedProvider =
+    Provider.family<AssetListPageVM, AssetListViewArgs>((ref, args) {
+  final full = ref.watch(kwAssetListFilteredProvider(args.query));
+  if (full.isEmpty) {
+    return const AssetListPageVM(
+      items: [],
+      total: 0,
+      hasMore: false,
+      left: 0,
+    );
+  }
+
+  final take = args.visibleCount;
+  final slice = full.length <= take ? full : full.sublist(0, take);
+  final hasMore = full.length > take;
+  final left = hasMore ? (full.length - slice.length) : 0;
+
+  return AssetListPageVM(
+    items: slice,
+    total: full.length,
+    hasMore: hasMore,
+    left: left,
+  );
+});
+
+// ── 자산 리스트용 enum/VM (UI에서 다시 안 만들게 여기서 고정)
+enum AssetKind { all, realEstate, securities, crypto, other }
+
+AssetKind _mapAssetKind(String raw) {
+  final r = raw.toLowerCase();
+  if (r.contains('real') || r.contains('estate') || r.contains('land')) {
+    return AssetKind.realEstate;
+  }
+  if (r.contains('stock') ||
+      r.contains('sec') ||
+      r.contains('equity') ||
+      r.contains('share')) {
+    return AssetKind.securities;
+  }
+  if (r.contains('crypto') ||
+      r.contains('coin') ||
+      r.contains('bitcoin') ||
+      r.contains('token')) {
+    return AssetKind.crypto;
+  }
+  return AssetKind.other;
+}
+
+enum AssetSort { amountDesc, amountAsc, nameAsc }
+
+class AssetRowVM {
+  final String id;
+  final String title;
+  final String? subtitle;
+  final String owner;
+  final num amount;
+  final AssetKind kind;
+  final String year;
+
+  const AssetRowVM({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.owner,
+    required this.amount,
+    required this.kind,
+    required this.year,
+  });
+}
+\n\n// ====== lib/core/config/app_config.dart ======\n
+// lib/core/config/app_config.dart
+import 'dart:async';
+
+/// AppConfig
+/// - 전역 런타임 설정/플래그/TTL 모음
+/// - ProviderScope에서 override해서 주입 (kw_providers.dart 참고)
+///
+/// 역할 분리:
+///   - AppConfig  = 앱 동작 플래그, TTL, 기능 토글 등 "비밀 아님" 설정
+///   - AppSecrets = API 키/시크릿 등 민감 정보 (secure storage 등으로 따로)
+///
+/// 우선순위 소스:
+///   1) --dart-define 으로 전달된 환경변수(CI/CD, .env 변환 결과)
+///   2) fallback 프리셋(dev()/staging()/prod())
+///
+/// main()에서:
+///   final hive = HiveService(); await hive.init();
+///   final cfg  = await AppConfig.initFromEnvironment();
+///   runApp(
+///     ProviderScope(
+///       overrides: [
+///         kwHiveServiceProvider.overrideWithValue(hive),
+///         appConfigProvider.overrideWithValue(cfg),
+///       ],
+///       child: KWhaleApp(),
+///     ),
+///   );
+///
+/// 변경사항:
+/// - prod 환경에서 API_BASE가 비어있으면 이제 강제 fail-fast.
+///   (예전엔 'https://api.kwhale.example' 같은 애매한 기본값으로 돌아감)
+///   실수로 서버 없이 prod 빌드 떠서 사용자 배포되는 걸 방지.
+class AppConfig {
+  /// 환경 구분 (예: 'dev' | 'staging' | 'prod')
+  final String env;
+
+  /// API 엔드포인트 베이스 (null이면 로컬/offline 모드)
+  final Uri? apiBase;
+
+  // ─────────────────────────────────
+  // 시드 데이터 / 부트스트랩 정책
+  // ─────────────────────────────────
+
+  /// 이 빌드가 기대하는 시드 데이터셋 버전.
+  /// ex) "2025-01-alpha", "prod-2025-02-10"
+  ///
+  /// kwBootstrapProvider에서
+  ///   - local.getSeedMeta()?.version 과 비교하거나
+  ///   - 최초 ingest 이후 SeedMeta 기록 시 사용
+  final String seedVersion;
+
+  /// 데이터셋에 대한 간단한 해시/아이디.
+  ///   - 무결성 확인 / 어떤 덤프인지 추적
+  ///   - 사람이 봐도 되는 정도의 식별자면 충분 (git short sha 등)
+  final String datasetHash;
+
+  // ─────────────────────────────────
+  // TTL 설정 (로컬 캐시 만료 기준)
+  //
+  //   ttlPerson    : Person 상세 캐시
+  //   ttlHolding   : 보유내역/자산목록 캐시
+  //   ttlSearch    : 검색결과 캐시
+  //   ttlDashboard : 대시보드 스냅샷 캐시
+  //
+  // dart-define 에서는 "분 단위" 정수로 받아서 Duration으로 변환한다.
+  // ─────────────────────────────────
+  final Duration ttlPerson;
+  final Duration ttlHolding;
+  final Duration ttlSearch;
+  final Duration ttlDashboard;
+
+  // ─────────────────────────────────
+  // Feature flags (런타임 토글)
+  // ─────────────────────────────────
+  final bool featureMap;       // 지도 탭 / 맵뷰 노출 여부
+  final bool featureNews;      // 뉴스/공시 섹션 노출 여부
+  final bool featureFilters;   // 필터/정렬 UI 허용 여부
+  final bool featurePaywall;   // 페이월/구독 화면 노출(강제 테스트용)
+  final bool featureAds;       // 광고 셀 렌더링 허용 여부(구독자는 어차피 숨김)
+
+  // ─────────────────────────────────
+  // UI/UX 파라미터
+  // ─────────────────────────────────
+  final Duration searchDebounce; // 검색 텍스트필드 디바운스
+  final int pageSize;            // 기본 페이지 단위 (리스트 등)
+
+  // ─────────────────────────────────
+  // Logging
+  // 'verbose' | 'debug' | 'info' | 'warning' | 'error' ...
+  // ─────────────────────────────────
+  final String logLevel;
+
+  const AppConfig({
+    required this.env,
+    this.apiBase,
+    required this.seedVersion,
+    required this.datasetHash,
+    this.ttlPerson = const Duration(hours: 24),
+    this.ttlHolding = const Duration(hours: 1),
+    this.ttlSearch = const Duration(minutes: 15),
+    this.ttlDashboard = const Duration(minutes: 5),
+    this.featureMap = true,
+    this.featureNews = true,
+    this.featureFilters = true,
+    this.featurePaywall = true,
+    this.featureAds = true,
+    this.searchDebounce = const Duration(milliseconds: 250),
+    this.pageSize = 30,
+    this.logLevel = 'info',
+  });
+
+  // ─────────────────────────────────
+  // copyWith: 런타임 오버라이드/테스트에 유용
+  // ─────────────────────────────────
+  AppConfig copyWith({
+    String? env,
+    Uri? apiBase,
+    String? seedVersion,
+    String? datasetHash,
+    Duration? ttlPerson,
+    Duration? ttlHolding,
+    Duration? ttlSearch,
+    Duration? ttlDashboard,
+    bool? featureMap,
+    bool? featureNews,
+    bool? featureFilters,
+    bool? featurePaywall,
+    bool? featureAds,
+    Duration? searchDebounce,
+    int? pageSize,
+    String? logLevel,
+  }) {
+    return AppConfig(
+      env: env ?? this.env,
+      apiBase: apiBase ?? this.apiBase,
+      seedVersion: seedVersion ?? this.seedVersion,
+      datasetHash: datasetHash ?? this.datasetHash,
+      ttlPerson: ttlPerson ?? this.ttlPerson,
+      ttlHolding: ttlHolding ?? this.ttlHolding,
+      ttlSearch: ttlSearch ?? this.ttlSearch,
+      ttlDashboard: ttlDashboard ?? this.ttlDashboard,
+      featureMap: featureMap ?? this.featureMap,
+      featureNews: featureNews ?? this.featureNews,
+      featureFilters: featureFilters ?? this.featureFilters,
+      featurePaywall: featurePaywall ?? this.featurePaywall,
+      featureAds: featureAds ?? this.featureAds,
+      searchDebounce: searchDebounce ?? this.searchDebounce,
+      pageSize: pageSize ?? this.pageSize,
+      logLevel: logLevel ?? this.logLevel,
+    );
+  }
+
+  // ─────────────────────────────────
+  // 프리셋 팩토리: fallback 기본값
+  // (override 안 된 상태에서 storybook/dev 돌릴 때 유용)
+  // ─────────────────────────────────
+
+  /// 로컬 개발용 (API 없이 로컬 Hive / assets seed만 사용)
+  factory AppConfig.dev() {
+    return const AppConfig(
+      env: 'dev',
+      apiBase: null, // offline/local seed mode
+      seedVersion: 'dev-local',
+      datasetHash: 'local-dev-hash',
+      ttlPerson: Duration(minutes: 30),
+      ttlHolding: Duration(minutes: 30),
+      ttlSearch: Duration(minutes: 10),
+      ttlDashboard: Duration(minutes: 5),
+      featureMap: true,
+      featureNews: true,
+      featureFilters: true,
+      featurePaywall: true,
+      featureAds: true,
+      searchDebounce: Duration(milliseconds: 200),
+      pageSize: 30,
+      logLevel: 'debug',
+    );
+  }
+
+  /// 스테이징(테스트 서버 붙는 환경)
+  factory AppConfig.staging({Uri? apiBase}) {
+    return AppConfig(
+      env: 'staging',
+      apiBase: apiBase,
+      seedVersion: 'staging-default',
+      datasetHash: 'staging-hash',
+      ttlPerson: const Duration(hours: 6),
+      ttlHolding: const Duration(hours: 2),
+      ttlSearch: const Duration(minutes: 10),
+      ttlDashboard: const Duration(minutes: 5),
+      featureMap: true,
+      featureNews: true,
+      featureFilters: true,
+      featurePaywall: true,
+      featureAds: true,
+      searchDebounce: const Duration(milliseconds: 250),
+      pageSize: 30,
+      logLevel: 'info',
+    );
+  }
+
+  /// 프로덕션용 (TTL 길게, 로그 레벨 낮게)
+  factory AppConfig.prod({required Uri apiBase}) {
+    return AppConfig(
+      env: 'prod',
+      apiBase: apiBase,
+      seedVersion: 'prod-default',
+      datasetHash: 'prod-hash',
+      ttlPerson: const Duration(hours: 24),
+      ttlHolding: const Duration(hours: 1),
+      ttlSearch: const Duration(minutes: 15),
+      ttlDashboard: const Duration(minutes: 5),
+      featureMap: true,
+      featureNews: true,
+      featureFilters: true,
+      featurePaywall: true,
+      featureAds: true,
+      searchDebounce: const Duration(milliseconds: 300),
+      pageSize: 30,
+      logLevel: 'warning',
+    );
+  }
+
+  // ─────────────────────────────────
+  // initFromEnvironment()
+  //
+  // .env(example) → CI에서 --dart-define 으로 주입 →
+  // 여기서 읽어서 AppConfig 완성.
+  //
+  // dart-define 키 가이드:
+  //
+  //   KWH_ENV                 = dev | staging | prod
+  //   API_BASE                = https://api.kwhale.domain
+  //
+  //   LOG_LEVEL               = debug / info / warning / error
+  //
+  //   TTL_PERSON_MIN          = 60
+  //   TTL_HOLDING_MIN         = 60
+  //   TTL_SEARCH_MIN          = 15
+  //   TTL_DASHBOARD_MIN       = 5
+  //
+  //   FEATURE_MAP             = true
+  //   FEATURE_NEWS            = true
+  //   FEATURE_FILTERS         = true
+  //   FEATURE_PAYWALL         = true
+  //   FEATURE_ADS             = true
+  //
+  //   SEARCH_DEBOUNCE_MS      = 250
+  //   PAGE_SIZE               = 30
+  //
+  //   SEED_VERSION            = 2025-01-alpha
+  //   DATASET_HASH            = 9fc1b2c
+  //
+  // 민감 키(거래소 API, OpenAI 키 등)는 절대 여기 넣지 말고
+  // AppSecrets 같은 별도 관리로 돌린다.
+  // ─────────────────────────────────
+  static Future<AppConfig> initFromEnvironment() async {
+    // 1. env / apiBase / logLevel
+    const envStr = String.fromEnvironment('KWH_ENV', defaultValue: 'dev');
+    const apiBaseStr = String.fromEnvironment('API_BASE', defaultValue: '');
+    const logLevelStr =
+        String.fromEnvironment('LOG_LEVEL', defaultValue: 'info');
+
+    // 2. 시드 메타
+    const seedVerStr =
+        String.fromEnvironment('SEED_VERSION', defaultValue: 'dev-local');
+    const datasetHashStr =
+        String.fromEnvironment('DATASET_HASH', defaultValue: 'local-dev-hash');
+
+    // 3. TTL (분 단위 int로 넘어온 값을 Duration으로 변환)
+    final ttlPersonMin = _parseDurationMinutes(
+      const String.fromEnvironment(
+          'TTL_PERSON_MIN',
+          defaultValue: '1440'), // 24h
+      fallbackMinutes: 1440,
+    );
+    final ttlHoldingMin = _parseDurationMinutes(
+      const String.fromEnvironment('TTL_HOLDING_MIN', defaultValue: '60'),
+      fallbackMinutes: 60,
+    );
+    final ttlSearchMin = _parseDurationMinutes(
+      const String.fromEnvironment('TTL_SEARCH_MIN', defaultValue: '15'),
+      fallbackMinutes: 15,
+    );
+    final ttlDashboardMin = _parseDurationMinutes(
+      const String.fromEnvironment('TTL_DASHBOARD_MIN', defaultValue: '5'),
+      fallbackMinutes: 5,
+    );
+
+    // 4. Feature flags
+    final featureMapFlag = _parseBool(
+      const String.fromEnvironment('FEATURE_MAP', defaultValue: 'true'),
+      fallback: true,
+    );
+    final featureNewsFlag = _parseBool(
+      const String.fromEnvironment('FEATURE_NEWS', defaultValue: 'true'),
+      fallback: true,
+    );
+    final featureFiltersFlag = _parseBool(
+      const String.fromEnvironment('FEATURE_FILTERS', defaultValue: 'true'),
+      fallback: true,
+    );
+    final featurePaywallFlag = _parseBool(
+      const String.fromEnvironment('FEATURE_PAYWALL', defaultValue: 'true'),
+      fallback: true,
+    );
+    final featureAdsFlag = _parseBool(
+      const String.fromEnvironment('FEATURE_ADS', defaultValue: 'true'),
+      fallback: true,
+    );
+
+    // 5. UI 파라미터
+    final debounceMs = _parseInt(
+      const String.fromEnvironment('SEARCH_DEBOUNCE_MS',
+          defaultValue: '250'),
+      fallback: 250,
+    );
+    final pgSize = _parseInt(
+      const String.fromEnvironment('PAGE_SIZE', defaultValue: '30'),
+      fallback: 30,
+    );
+
+    // 6. apiBase Uri? 파싱
+    final Uri? apiBaseUri =
+        apiBaseStr.trim().isEmpty ? null : Uri.tryParse(apiBaseStr.trim());
+
+    // 7. env 기반 preset 하나 고르고, 그걸 override 베이스로 쓴다.
+    //    인지 가능한 값 아니면 dev로 fallback.
+    AppConfig base;
+    switch (envStr) {
+      case 'prod':
+        // prod는 apiBaseUri 필수. 없으면 즉시 fail-fast.
+        if (apiBaseUri == null) {
+          throw StateError(
+            'AppConfig.initFromEnvironment(): '
+            'API_BASE must be provided for prod builds.',
+          );
+        }
+        base = AppConfig.prod(apiBase: apiBaseUri);
+        break;
+      case 'staging':
+        base = AppConfig.staging(apiBase: apiBaseUri);
+        break;
+      case 'dev':
+      default:
+        base = AppConfig.dev().copyWith(apiBase: apiBaseUri);
+        break;
+    }
+
+    // 8. override (dart-define 값이 최우선)
+    return base.copyWith(
+      env: envStr,
+      apiBase: apiBaseUri,
+      seedVersion: seedVerStr,
+      datasetHash: datasetHashStr,
+      ttlPerson: Duration(minutes: ttlPersonMin),
+      ttlHolding: Duration(minutes: ttlHoldingMin),
+      ttlSearch: Duration(minutes: ttlSearchMin),
+      ttlDashboard: Duration(minutes: ttlDashboardMin),
+      featureMap: featureMapFlag,
+      featureNews: featureNewsFlag,
+      featureFilters: featureFiltersFlag,
+      featurePaywall: featurePaywallFlag,
+      featureAds: featureAdsFlag,
+      searchDebounce: Duration(milliseconds: debounceMs),
+      pageSize: pgSize,
+      logLevel: logLevelStr,
+    );
+  }
+
+  /// 옛 코드 호환(레거시 init()). 지금은 dev 프리셋만 줌.
+  /// 새 코드에서는 initFromEnvironment() 사용 추천.
+  static Future<AppConfig> init() async {
+    return AppConfig.dev();
+  }
+
+  @override
+  String toString() {
+    return 'AppConfig('
+        'env:$env apiBase:$apiBase '
+        'seedVersion:$seedVersion datasetHash:$datasetHash '
+        'ttlPerson:${ttlPerson.inMinutes}m '
+        'ttlHolding:${ttlHolding.inMinutes}m '
+        'ttlSearch:${ttlSearch.inMinutes}m '
+        'ttlDashboard:${ttlDashboard.inMinutes}m '
+        'featureMap:$featureMap '
+        'featureNews:$featureNews '
+        'featureFilters:$featureFilters '
+        'featurePaywall:$featurePaywall '
+        'featureAds:$featureAds '
+        'debounceMs:${searchDebounce.inMilliseconds} '
+        'pageSize:$pageSize '
+        'log:$logLevel'
+        ')';
+  }
+
+  // ─────────────────────────────────
+  // 내부 파서 유틸
+  // ─────────────────────────────────
+  static int _parseDurationMinutes(
+    String raw, {
+    required int fallbackMinutes,
+  }) {
+    final v = int.tryParse(raw.trim());
+    if (v == null || v < 0) return fallbackMinutes;
+    return v;
+  }
+
+  static bool _parseBool(
+    String raw, {
+    required bool fallback,
+  }) {
+    final s = raw.trim().toLowerCase();
+    if (s == 'true' || s == '1' || s == 'yes' || s == 'on') return true;
+    if (s == 'false' || s == '0' || s == 'no' || s == 'off') return false;
+    return fallback;
+  }
+
+  static int _parseInt(
+    String raw, {
+    required int fallback,
+  }) {
+    final v = int.tryParse(raw.trim());
+    return (v == null) ? fallback : v;
+  }
+}
+\n\n// ====== lib/core/bridge/signal_bus.dart ======\n
+// lib/core/bridge/signal_bus.dart
+//
+// KWhale SignalBus
+//
+// 목적:
+// 1) 전역 브로드캐스트 이벤트 버스 (AppEvent 기반)
+//    - payload-only, 채널명은 payload['type']에 넣는 규칙
+//    - 예) emitType('kwhale.ingest.done', {'assets': 999}, sticky: true);
+//
+// 2) 레거시 typed signal (AppSignal 상속 클래스)도 지원
+//    - fire(AppForegrounded()) / on<AppForegrounded>()
+//    - 필요 없으면 안 써도 됨
+//
+// 유틸:
+// - onEventType('app.foregrounded') 같이 특정 타입만 listen
+// - onceEventType('kwhale.ingest.done') 등 1회성 Future
+// - sticky lastEvent(type) 으로 마지막 이벤트 바로 조회
+//
+// Riverpod 사용:
+//   final bus = ref.watch(signalBusProvider);
+//   bus.emitType('app.foregrounded');
+//   ref.listen(signalBusProvider, ... ) 이런 식으로도 가능
+//
+// 안정화 변경점:
+// - emitType()에서 null/빈 type 들어오면 assert로 막고 방어 처리
+//   (빈 문자열이면 lastEventByType 키가 ""로 들어가거나
+//    애매한 브로드캐스트가 생길 수 있음 → 조기 감지)
+// - dispose() 이후 호출되는 emit/fire에서 throw 안 하고 조용히 무시하되,
+//   _closed 플래그는 읽기 전용 getter로 노출해서 디버깅 시 상태 확인 가능.
+// - onceEventType/once<T>() Future가 타임아웃 시 던지는 건 기존 동작 유지.
+//   (UI 쪽에서 try/catch로 안전 처리 예상)
+//
+// 나머지 API 표면은 기존 유지.
+
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'app_event.dart';
+
+/// 선택 사용용: "타입드" 신호 베이스
+/// 화면/도메인 코드에서 강하게 타입 구분하고 싶을 때 쓴다.
+abstract class AppSignal {}
+
+/// 앱이 포그라운드로 복귀했다고 알림
+class AppForegrounded extends AppSignal {}
+
+/// 앱이 백그라운드로 내려갔다고 알림
+class AppBackgrounded extends AppSignal {}
+
+/// 네트워크가 다시 붙었다고 알림 (ex. offline → online)
+class NetworkReconnected extends AppSignal {}
+
+class SignalBus {
+  SignalBus();
+
+  // AppEvent 방송용 컨트롤러 (broadcast로 다수 listener 허용)
+  final StreamController<AppEvent> _eventCtrl =
+      StreamController<AppEvent>.broadcast();
+
+  // 레거시 typed-signal 방송용 컨트롤러
+  final StreamController<AppSignal> _signalCtrl =
+      StreamController<AppSignal>.broadcast();
+
+  // sticky 이벤트 저장소 (type -> 마지막 AppEvent)
+  final Map<String, AppEvent> _lastEventByType = <String, AppEvent>{};
+
+  bool _closed = false;
+  bool get isClosed => _closed;
+
+  // ────────────────────────────────────────────────────────
+  // AppEvent 경로 (권장 방식)
+  // ────────────────────────────────────────────────────────
+
+  /// AppEvent를 직접 전송.
+  /// sticky=true면 payload['type'] 기준으로 마지막 이벤트 기록.
+  void emit(AppEvent e, {bool sticky = false}) {
+    if (_closed) return;
+    try {
+      final t = e.type;
+      if (sticky && t != null && t.isNotEmpty) {
+        _lastEventByType[t] = e;
+      }
+      _eventCtrl.add(e);
+    } catch (_) {
+      // 스트림이 이미 닫혔거나 리스너 에러 등은 삼킨다.
+    }
+  }
+
+  /// 간편 전송:
+  ///   emitType('kwhale.ingest.done', {'assets': 123}, true);
+  ///
+  /// 내부적으로 payload['type']=type 을 강제 세팅해준다.
+  /// type이 null/빈 문자열이면 assert로 잡고 그냥 return (fail fast).
+  void emitType(
+    String type, [
+    Map<String, dynamic>? data,
+    bool sticky = false,
+  ]) {
+    // 개발 단계에서만 죽이고, 릴리즈에서는 no-op으로 빠지게
+    assert(
+      type.trim().isNotEmpty,
+      'SignalBus.emitType called with empty `type`',
+    );
+    if (_closed) return;
+    if (type.trim().isEmpty) {
+      // 릴리즈 환경 방어: 빈 타입이면 이벤트 버리지 않고 그냥 조용히 skip.
+      return;
+    }
+
+    final payload = <String, dynamic>{
+      'type': type,
+      ...(data ?? const {}),
+    };
+    emit(AppEvent.now(payload), sticky: sticky);
+  }
+
+  /// 모든 AppEvent broadcast 구독
+  Stream<AppEvent> onAllEvents() => _eventCtrl.stream;
+
+  /// 특정 타입(=payload['type'])만 필터해서 구독
+  Stream<AppEvent> onEventType(String type) {
+    return _eventCtrl.stream.where((e) => e.type == type);
+  }
+
+  /// 특정 타입 이벤트 "한 번만" 기다림 (리턴: Future)
+  /// timeout을 주면 기한 내에 이벤트가 안 오면 Future가 timeout 예외를 throw.
+  Future<AppEvent> onceEventType(String type, {Duration? timeout}) {
+    final Future<AppEvent> base = onEventType(type).first;
+    return (timeout == null) ? base : base.timeout(timeout);
+  }
+
+  /// sticky lastEvent 조회
+  /// - 최근 sticky=true로 보낸 emitType(type, ..., sticky: true)의 마지막 값
+  AppEvent? lastEvent(String type) => _lastEventByType[type];
+
+  // ────────────────────────────────────────────────────────
+  // Typed AppSignal 경로 (선택 사용: 꼭 필요 없으면 무시해도 됨)
+  // ────────────────────────────────────────────────────────
+
+  /// 타입드 신호 발송
+  void fire(AppSignal signal) {
+    if (_closed) return;
+    try {
+      _signalCtrl.add(signal);
+    } catch (_) {
+      // swallow
+    }
+  }
+
+  /// 특정 타입의 신호 스트림 구독
+  ///   bus.on<AppForegrounded>().listen(...)
+  Stream<T> on<T extends AppSignal>() {
+    return _signalCtrl.stream.where((e) => e is T).cast<T>();
+  }
+
+  /// 특정 타입 신호 딱 한 번만 기다림
+  /// timeout 있으면 위와 동일하게 Future.timeout 사용
+  Future<T> once<T extends AppSignal>({Duration? timeout}) {
+    final Future<T> base = on<T>().first;
+    return (timeout == null) ? base : base.timeout(timeout);
+  }
+
+  // ────────────────────────────────────────────────────────
+  // 자주 쓰는 시스템 신호 묶음
+  // AppEvent + AppSignal 둘 다 쏴준다 (둘 중 편한 쪽 사용)
+  // ────────────────────────────────────────────────────────
+
+  void emitForegrounded() {
+    fire(AppForegrounded());
+    emitType('app.foregrounded');
+  }
+
+  void emitBackgrounded() {
+    fire(AppBackgrounded());
+    emitType('app.backgrounded');
+  }
+
+  void emitNetworkReconnected() {
+    fire(NetworkReconnected());
+    emitType('net.reconnected');
+  }
+
+  // ────────────────────────────────────────────────────────
+  // 정리
+  // ────────────────────────────────────────────────────────
+
+  void dispose() {
+    if (_closed) return;
+    _closed = true;
+
+    // StreamController.close()는 Future를 반환한다.
+    // 여기서는 굳이 기다릴 필요 없고, unawaited 로 처리.
+    unawaited(_eventCtrl.close());
+    unawaited(_signalCtrl.close());
+
+    _lastEventByType.clear();
+  }
+}
+
+/// Riverpod Provider
+///
+/// ref.watch(signalBusProvider) 로 어디서든 접근 가능.
+/// ref.onDispose(...) 로 위젯 스코프 종료 시 정리도 같이 해줌.
+///
+/// 일반적으로는 앱 전체에서 하나만 쓰니까
+/// ProviderScope 루트에서 overrideWithValue로 싱글톤을 넘겨도 된다.
+/// (ex.
+///   final bus = SignalBus();
+///   runApp(
+///     ProviderScope(
+///       overrides: [
+///         signalBusProvider.overrideWithValue(bus),
+///       ],
+///       child: AppRoot(),
+///     ),
+///   );
+/// )
+final signalBusProvider = Provider<SignalBus>((ref) {
+  final bus = SignalBus();
+  ref.onDispose(bus.dispose);
+  return bus;
+});
+\n\n// ====== lib/core/bridge/app_event.dart ======\n
+// lib/core/bridge/app_event.dart
+//
+// 변경 사항 요약:
+// - payload를 불변으로 더 강하게 보장하려고 내부에서 unmodifiableMapView를 유지하는
+//   _immutableCopy() 유틸 추가.
+//   -> 외부에서 toJson()으로 받은 payload를 수정해도 원본 AppEvent는 안 깨지게.
+// - fromJson()에서 타입 안전성/캐스팅 방어 조금 강화.
+// - copyWith()도 동일하게 방어.
+//
+// 나머지 필드/기능 (id/ts/type/timestampUtc 등)은 그대로.
+
+import 'dart:collection';
+import 'package:equatable/equatable.dart';
+import 'package:uuid/uuid.dart';
+
+typedef Json = Map<String, dynamic>;
+
+class AppEvent extends Equatable {
+  /// 고유 ID (UUID v4)
+  final String id;
+
+  /// UTC 밀리초 타임스탬프
+  final int ts;
+
+  /// 자유형식 페이로드 (불변으로 다뤄야 함)
+  final Json payload;
+
+  const AppEvent({
+    required this.id,
+    required this.ts,
+    required this.payload,
+  });
+
+  /// 현재 시각(UTC) 기준으로 id/ts 자동 생성
+  factory AppEvent.now(Json payload) {
+    final nowUtcMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+    return AppEvent(
+      id: const Uuid().v4(),
+      ts: nowUtcMs,
+      payload: _immutableCopy(payload),
+    );
+  }
+
+  /// payload['type'] 편하게 꺼내기
+  String? get type {
+    final t = payload['type'];
+    return (t is String && t.isNotEmpty) ? t : null;
+  }
+
+  /// UTC DateTime
+  DateTime get timestampUtc =>
+      DateTime.fromMillisecondsSinceEpoch(ts, isUtc: true);
+
+  /// 로컬 DateTime (UI에서 사람한테 보여줄 때 유용)
+  DateTime get timestampLocal => timestampUtc.toLocal();
+
+  /// 직렬화용 JSON
+  Json toJson() => {
+        'id': id,
+        'ts': ts,
+        'payload': Map<String, dynamic>.of(payload),
+      };
+
+  /// 역직렬화
+  factory AppEvent.fromJson(Json json) {
+    final rawPayload = json['payload'];
+    // payload가 Map<String,dynamic>이 아니면 빈 맵으로 대체해서 폭발 방지
+    final safePayload = (rawPayload is Map<String, dynamic>)
+        ? rawPayload
+        : <String, dynamic>{};
+
+    return AppEvent(
+      id: json['id'] as String,
+      ts: json['ts'] is int
+          ? json['ts'] as int
+          : (json['ts'] as num).toInt(),
+      payload: _immutableCopy(safePayload),
+    );
+  }
+
+  /// 복사본 생성 (immutable 유지)
+  AppEvent copyWith({
+    String? id,
+    int? ts,
+    Json? payload,
+  }) {
+    return AppEvent(
+      id: id ?? this.id,
+      ts: ts ?? this.ts,
+      payload: payload != null ? _immutableCopy(payload) : this.payload,
+    );
+  }
+
+  @override
+  List<Object?> get props => [id, ts, payload];
+
+  @override
+  String toString() {
+    return 'AppEvent(id:$id type:${type ?? "-"} ts:$ts payload:$payload)';
+  }
+}
+
+/// 내부에서 사용하는 불변 맵 래핑
+/// - payload가 외부에서 mutate돼서 다른 리스너들까지 영향가는 걸 최대한 차단
+Json _immutableCopy(Map<String, dynamic> source) {
+  // 먼저 shallow copy를 만들고 그걸 UnmodifiableMapView로 감싼다.
+  final copied = Map<String, dynamic>.of(source);
+  return UnmodifiableMapView<String, dynamic>(copied);
+}
+\n\n// ====== lib/core/navigation/app_router.dart ======\n
+// lib/core/navigation/app_router.dart
+//
+// 변경 사항 요약:
+// 1) _runBootstrap() 재진입 가드(_bootstrapping) 추가.
+//    - iOS에서 initState→didChangeDependencies 타이밍 꼬이거나
+//      rebuild 중 중복 호출되는 상황 방지.
+//
+// 2) Navigator.pushReplacementNamed('/home') 직전에
+//    현재 route가 여전히 유효한지 / mounted 체크 한 번 더.
+//
+// 3) 에러 UI에서 Retry 누르면 같은 페이지 상태만 reset하고 다시 초기화,
+//    외부 navigator 상태에 의존 안 함.
+//
+// 4) BootstrapPage 자체에서도 스낵, 로깅 훅 같은 걸 넣고 싶을 수 있으므로
+//    향후 확장을 대비해 scaffoldKey만 준비(지금은 안 씀).
+//
+// 화면 로직은 기존과 동일하게 유지.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../di/kw_providers.dart';
+import '../utils/app_life_cycle_manager.dart';
+import '../../presentation/pages/main_page.dart';
+
+/// 앱 최초 진입 ("/") 스크린: 로컬 DB/Warmup 등 부트스트랩 수행
+class KWBootstrapPage extends ConsumerStatefulWidget {
+  const KWBootstrapPage({super.key});
+
+  @override
+  ConsumerState<KWBootstrapPage> createState() => _KWBootstrapPageState();
+}
+
+class _KWBootstrapPageState extends ConsumerState<KWBootstrapPage> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  bool _loading = true;
+  Object? _error;
+  StackTrace? _st;
+
+  // 중복 부트스트랩 방지
+  bool _bootstrapping = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _runBootstrap();
+  }
+
+  Future<void> _runBootstrap() async {
+    if (_bootstrapping) return;
+    _bootstrapping = true;
+
+    setState(() {
+      _loading = true;
+      _error = null;
+      _st = null;
+    });
+
+    try {
+      // 1) 라이프사이클 초기화 (TTL cleanup loop 등)
+      final lifecycleMgr = ref.read(appLifecycleManagerProvider);
+      await lifecycleMgr.initialize();
+
+      // 2) 로컬 시드/인덱스 준비
+      await ref.read(kwBootstrapProvider.future);
+
+      // 3) 홈으로 진입
+      if (!mounted) return;
+      // replaceNamed로 /home 이동. 만약 이미 다른 라우트로 나갔다면 skip.
+      final navigator = Navigator.of(context);
+      if (navigator.mounted) {
+        navigator.pushReplacementNamed('/home');
+      }
+    } catch (e, st) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = e;
+        _st = st;
+      });
+    } finally {
+      _bootstrapping = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading && _error == null) {
+      return Scaffold(
+        key: _scaffoldKey,
+        body: const Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 12),
+              Text('Preparing local data...'),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_error != null) {
+      return Scaffold(
+        key: _scaffoldKey,
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 32, color: Colors.red),
+                const SizedBox(height: 12),
+                Text(
+                  'Initialization failed:\n$_error',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Text(
+                    '$_st',
+                    style: const TextStyle(fontSize: 10, color: Colors.grey),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: _runBootstrap,
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    // fallback
+    return Scaffold(
+      key: _scaffoldKey,
+      body: const Center(child: CircularProgressIndicator()),
+    );
+  }
+}
+
+/// 홈 라우트 ("/home")
+class KWHomeRoutePage extends StatelessWidget {
+  const KWHomeRoutePage({super.key});
+
+  @override
+  Widget build(BuildContext context) => const MainPage();
+}\n\n// ====== lib/core/utils/date_time.dart ======\n
+// lib/core/utils/date_time.dart
+//
+// 변경사항:
+// 1) DateFormat 매번 new 할 때 locale 미지정 → Intl.defaultLocale 따라가서
+//    의도치 않게 숫자 문자셋이 바뀌는 일은 거의 없지만(yyyy/MM/dd 형식은 안전한 편),
+//    그래도 포맷터를 static final로 캐싱해서 alloc 줄이고 의도를 명확히 함.
+// 2) tryParseDate: DateTime.tryParse는 ISO-8601만 받으니까
+//    흔한 "yyyy-MM-dd HH:mm" 같은 로컬 표기도 허용하고 싶으면 추가 파싱 시도.
+//    (기존 호출부가 전부 ISO만 던진다면 이 추가 로직은 no-op 성격인데,
+//    안전하게 확장해도 역호환은 안 깨짐 -> 기존 포맷이면 그대로 parse 성공.
+//    새 포맷이면 이제부터 잘 파싱돼서 null 대신 DateTime 나올 뿐이니까 앱은 더 안정적.)
+//    로컬 시간대로 해석 후 toLocal()까지 하지 않고, 그냥 그대로 반환해서
+//    호출부가 UTC 가정인지 로컬 가정인지 결정 가능하게 함.
+//    실패 시 null 리턴은 동일.
+//
+
+import 'package:intl/intl.dart';
+
+class _KwDateFormats {
+  // ISO-like full timestamp with minutes (no 'T')
+  static final DateFormat ymdHm = DateFormat('yyyy-MM-dd HH:mm');
+  // ISO-like date only
+  static final DateFormat ymd = DateFormat('yyyy-MM-dd');
+  // Fallbacks can be added here later (e.g. 'yyyy/MM/dd HH:mm')
+}
+
+extension KWDateX on DateTime {
+  /// "2025-01-31" 혹은 구분자 커스텀
+  String ymd([String sep = '-']) {
+    // Intl DateFormat는 생성 시 패턴을 고정하므로 sep만 바꾸려면 새 인스턴스가 필요.
+    // sep가 기본 '-'면 캐시된 포맷 써도 되지만, 커스텀 지원 위해 매번 생성.
+    final df = DateFormat('yyyy${sep}MM${sep}dd');
+    return df.format(this);
+  }
+
+  /// "2025-01-31 13:45"
+  String ymdHm() => _KwDateFormats.ymdHm.format(this);
+}
+
+/// 관용적 문자열 → DateTime?
+/// 허용 순서:
+///   1) null/empty => null
+///   2) DateTime.tryParse (ISO-8601 등 표준)
+///   3) 'yyyy-MM-dd HH:mm'
+///   4) 'yyyy-MM-dd'
+///
+/// 실패하면 null
+DateTime? tryParseDate(String? v) {
+  if (v == null || v.trim().isEmpty) return null;
+
+  final raw = v.trim();
+
+  // 1) Dart 기본 파서 (ISO 8601 등)
+  final iso = DateTime.tryParse(raw);
+  if (iso != null) return iso;
+
+  // 2) yyyy-MM-dd HH:mm
+  try {
+    return _KwDateFormats.ymdHm.parseStrict(raw);
+  } catch (_) {
+    // swallow
+  }
+
+  // 3) yyyy-MM-dd
+  try {
+    return _KwDateFormats.ymd.parseStrict(raw);
+  } catch (_) {
+    // swallow
+  }
+
+  // 4) 실패
+  return null;
+}
+\n\n// ====== lib/core/utils/logger.dart ======\n
+// lib/core/utils/logger.dart
+//
+// 전역 로거 + 레벨 파서
+//
+// 요약:
+// - log: 전역 Logger 인스턴스
+// - setLogLevel(): 런타임에 로거를 재생성해서 레벨/컬러 옵션 반영
+// - parseLogLevel(): AppConfig.logLevel(string) -> Level
+//
+// 주의:
+// logger 패키지 버전에 따라 Logger.printer / Logger.level 같은 필드를
+// 직접 읽을 수 없거나 final일 수 있어서,
+// '동일하면 그대로 놔두자' 최적화는 빼고 그냥 재생성한다.
+//
+
+import 'package:logger/logger.dart';
+
+// 기본 인스턴스 (디폴트는 debug/verbose 쪽으로 시끄럽게)
+Logger log = Logger(
+  printer: PrettyPrinter(
+    methodCount: 0,
+    errorMethodCount: 5,
+    lineLength: 120,
+    colors: true,
+    printTime: true,
+  ),
+  level: Level.debug,
+);
+
+/// 런타임 로깅 레벨/옵션 갱신
+///
+/// 일반적으로 AppConfig.initFromEnvironment() 이후:
+///   setLogLevel(parseLogLevel(cfg.logLevel));
+///
+/// [level]    : Logger 출력 레벨
+/// [useColors]: ANSI 컬러 사용 여부 (CI나 테스트 로그 깔끔히 보려면 false)
+void setLogLevel(Level level, {bool useColors = true}) {
+  log = Logger(
+    printer: PrettyPrinter(
+      methodCount: 0,
+      errorMethodCount: 5,
+      lineLength: 120,
+      colors: useColors,
+      printTime: true,
+    ),
+    level: level,
+  );
+}
+
+/// 문자열 → logger.Level 매핑
+///
+/// 우리가 config/env에서 쓰는 문자열(logLevel)
+///   'verbose' | 'debug' | 'info' | 'warning' | 'error' | 'fatal' | 'off' ...
+/// 을 logger 패키지의 Level enum으로 바꿔준다.
+///
+/// 참고로 logger 패키지의 기본 Level enum은:
+///   verbose, debug, info, warning, error, wtf, nothing
+Level parseLogLevel(String raw) {
+  switch (raw.toLowerCase()) {
+    case 'trace':
+    case 'verbose':
+      return Level.verbose;
+
+    case 'debug':
+      return Level.debug;
+
+    case 'info':
+      return Level.info;
+
+    case 'warn':
+    case 'warning':
+      return Level.warning;
+
+    case 'error':
+      return Level.error;
+
+    case 'wtf':
+    case 'fatal':
+    case 'critical':
+      // 가장 치명적인 레벨 -> logger에서는 wtf로 매핑
+      return Level.wtf;
+
+    case 'off':
+    case 'silent':
+    case 'none':
+    case 'nothing':
+      // 로깅 끔
+      return Level.nothing;
+
+    default:
+      // 모르면 그냥 info 정도로
+      return Level.info;
+  }
+}
+\n\n// ====== lib/core/utils/app_life_cycle_manager.dart ======\n
+// lib/core/utils/app_life_cycle_manager.dart
+//
+// AppLifecycleManager (KWhale)
+//
+// 역할:
+// - 앱 생명주기(포그라운드/백그라운드) 감시
+// - HiveService 준비 보장 + TTL 캐시 주기 정리 루프
+// - resume/pause 시그널을 SignalBus로 브로드캐스트
+// - 오래 백그라운드였다가 돌아오면 "신선 데이터 다시 받아라" 힌트, 짧으면 "캐시로 빨리 그려라" 힌트
+//
+// 안정화 포인트:
+// - initialize() 멱등. 동시에 여러 번 호출돼도 _initFuture 재사용.
+//   dispose() 이후 initialize()는 그냥 no-op (테스트/Hot Reload 등에서 안전).
+// - _ensureHive() 멱등. main()에서 이미 init/openKWhaleBoxes() 해놨든 안 해놨든 안전.
+// - TTL cleanup loop 중복 루프 방지 (기존 타이머 cancel 후 재시작).
+// - didChangeAppLifecycleState()에서 resume 이벤트 디바운스.
+// - dispose()는 재호출해도 안전. debug 빌드에서만 HiveService 실제 close.
+//
+// 사용 계약:
+// - ProviderScope 루트에서 appLifecycleManagerProvider 한 번만 생성된다는 가정.
+// - ref.read(appLifecycleManagerProvider).initialize()는 부트스트랩 화면(KWBootstrapPage)에서 첫 프레임 직전에 한 번 호출.
+
+import 'dart:async';
+// 웹 빌드 고려: Platform.* 접근은 try/catch로 감싸고, kIsWeb이면 안전 문자열만 리턴.
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../utils/logger.dart';
+import '../services/hive_service.dart';
+import '../bridge/signal_bus.dart';
+
+/// KWhale 앱 생명주기 매니저
+class AppLifecycleManager extends WidgetsBindingObserver {
+  AppLifecycleManager(this.ref) {
+    _appStartTime = DateTime.now();
+    _lastResumeTime = _appStartTime;
+
+    // 위젯 트리 안에서만 생성된다는 전제라 WidgetsBinding.instance는 존재해야 정상.
+    assert(
+      WidgetsBinding.instance != null,
+      'AppLifecycleManager constructed before WidgetsFlutterBinding.ensureInitialized()',
+    );
+    WidgetsBinding.instance.addObserver(this);
+
+    log.i('[Lifecycle] Initialized');
+  }
+
+  // Riverpod ref (SignalBus 등 DI를 얻기 위해 보관)
+  final Ref ref;
+
+  // HiveService 싱글톤
+  final HiveService _hive = HiveService();
+
+  // ─────────────────────────────────────────────────────────
+  // Constants / Tunables
+  // ─────────────────────────────────────────────────────────
+
+  /// resume 플리커 방지 (일부 환경에서 resumed 여러 번 튀는 걸 묶어줌)
+  static const Duration _resumeDebounce = Duration(milliseconds: 300);
+
+  /// "이 정도 이상 백그라운드면 stale로 간주하고 강한 새로고침 힌트 보내라"
+  static const Duration _backgroundThreshold = Duration(minutes: 5);
+
+  /// TTL 캐시 자동 정리 주기
+  static const Duration _ttlCleanupInterval = Duration(minutes: 10);
+
+  /// 한 틱에서 정리할 수 있는 최대 만료 엔트리 수
+  static const int _ttlCleanupMaxPerTick = 600;
+
+  // ─────────────────────────────────────────────────────────
+  // Internal State
+  // ─────────────────────────────────────────────────────────
+
+  AppLifecycleState _currentState = AppLifecycleState.resumed;
+
+  DateTime? _appStartTime;
+  DateTime? _lastResumeTime;
+  DateTime? _lastPauseTime;
+
+  bool _disposed = false;
+  bool _hiveInitialized = false;
+
+  // 단순 진단용 카운터
+  int _resumeCount = 0;
+  int _pauseCount = 0;
+
+  // initialize() 멱등 가드
+  Future<void>? _initFuture;
+
+  // 타이머 핸들
+  Timer? _resumeDebounceTimer;
+  Timer? _ttlCleanupTimer;
+
+  // ─────────────────────────────────────────────────────────
+  // Public getters (디버그 / 상태 패널용)
+  // ─────────────────────────────────────────────────────────
+
+  AppLifecycleState get currentState => _currentState;
+  int get resumeCount => _resumeCount;
+  int get pauseCount => _pauseCount;
+  bool get isHiveInitialized => _hiveInitialized;
+  bool get isDisposed => _disposed;
+
+  Duration get uptime {
+    if (_appStartTime == null) return Duration.zero;
+    return DateTime.now().difference(_appStartTime!);
+  }
+
+  // ─────────────────────────────────────────────────────────
+  // Initialization
+  // ─────────────────────────────────────────────────────────
+
+  /// 외부에서 한 번만(부트스트랩 시점) 호출해주면 된다.
+  ///
+  /// 수행 내용:
+  /// - Hive init/open 보장 (_ensureHive)
+  /// - TTL cleanup loop 시작
+  /// - 첫 프레임 직후 foreground 브로드캐스트/스마트 리프레시 힌트
+  ///
+  /// 멱등:
+  /// - 이미 초기화 중이면 동일 Future 재사용
+  /// - 이미 dispose된 상태면 그냥 no-op Future 반환 (crash 방지)
+  Future<void> initialize() {
+    if (_disposed) {
+      log.w('[Lifecycle] initialize() called after dispose → ignore');
+      return Future.value();
+    }
+    if (_initFuture != null) {
+      log.d('[Lifecycle] initialize() already in progress');
+      return _initFuture!;
+    }
+
+    _initFuture = _doInitialize();
+    return _initFuture!;
+  }
+
+  Future<void> _doInitialize() async {
+    try {
+      log.i('[Lifecycle] Initializing...');
+
+      // 1) Hive 준비 (멱등)
+      await _ensureHive();
+
+      // 2) TTL cleanup 루프 시작
+      _startTtlCleanupLoop();
+
+      // 3) 첫 프레임 이후 현재 상태가 resumed면 즉시 브로드캐스트
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (_disposed) return;
+        if (_currentState == AppLifecycleState.resumed) {
+          _onSmartResumeCheck();
+          _emitForegroundSignal();
+        }
+      });
+
+      log.i('[Lifecycle] ✅ Ready');
+    } catch (e, st) {
+      log.e('[Lifecycle] ❌ Initialization failed', e, st);
+      rethrow;
+    } finally {
+      _initFuture = null;
+    }
+  }
+
+  /// HiveService 초기화 보장.
+  ///
+  /// - 이미 초기화돼 있으면 바로 return
+  /// - dispose 이후면 skip
+  /// - main()에서 미리 hive.init() / openKWhaleBoxes()를 끝냈어도
+  ///   여기서 다시 호출해도 HiveService 쪽이 멱등이라 안전
+  ///   (즉 main() 없이 ProviderScope만으로 돌리는 Storybook/Test도 살 수 있음)
+  Future<void> _ensureHive() async {
+    if (_disposed) {
+      log.w('[Lifecycle] _ensureHive() after dispose → skip');
+      return;
+    }
+    if (_hiveInitialized) {
+      log.d('[Lifecycle] Hive already initialized');
+      return;
+    }
+
+    try {
+      await _hive.init();
+      await _hive.openKWhaleBoxes();
+
+      _hiveInitialized = true;
+      _hive.logStatus();
+      log.i('[Lifecycle] Hive initialized');
+    } catch (e, st) {
+      log.e('[Lifecycle] Hive init failed', e, st);
+      rethrow;
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────
+  // TTL Cache Cleanup Loop
+  // ─────────────────────────────────────────────────────────
+
+  /// TTL 만료된 캐시를 주기적으로 지워 메모리/디스크 누적을 막는다.
+  ///
+  /// - _disposed == true 면 즉시 리턴
+  /// - Hive가 아직 초기화 전이면 리턴
+  /// - 재시작 시 기존 타이머를 cancel해서 이중 루프 방지
+  void _startTtlCleanupLoop() {
+    _ttlCleanupTimer?.cancel();
+
+    _ttlCleanupTimer = Timer.periodic(_ttlCleanupInterval, (_) async {
+      if (_disposed || !_hiveInitialized) return;
+
+      try {
+        final removed =
+            await _hive.cleanupExpiredCache(max: _ttlCleanupMaxPerTick);
+        if (removed > 0) {
+          log.d('[Lifecycle] TTL cleanup removed=$removed');
+        }
+      } catch (e, st) {
+        log.w('[Lifecycle] TTL cleanup error', e, st);
+      }
+    });
+
+    log.d(
+      '[Lifecycle] TTL cleanup loop started '
+      '(${_ttlCleanupInterval.inMinutes}m interval)',
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────
+  // Lifecycle callbacks (Flutter)
+  // ─────────────────────────────────────────────────────────
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_disposed) return;
+
+    final prev = _currentState;
+    _currentState = state;
+    log.d('[Lifecycle] ${prev.name} → ${state.name}');
+
+    switch (state) {
+      case AppLifecycleState.resumed:
+        _resumeCount++;
+        _lastResumeTime = DateTime.now();
+        _debouncedResume();
+        break;
+
+      case AppLifecycleState.paused:
+        _pauseCount++;
+        _lastPauseTime = DateTime.now();
+        _onPaused();
+        break;
+
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.hidden:
+        // iOS에서 inactive/paused 순서가 바뀌거나
+        // web에서 hidden 상태 등은 크게 의미 없으니 지금은 패스
+        break;
+
+      case AppLifecycleState.detached:
+        // 앱 종료 직전. 여기서 안전 정리.
+        dispose();
+        break;
+    }
+  }
+
+  /// resume 디바운스:
+  /// 일부 플랫폼(특히 안드로이드)에서 resumed 이벤트가 짧은 간격으로
+  /// 여러 번 튀는 걸 한 번으로 압축한다.
+  void _debouncedResume() {
+    _resumeDebounceTimer?.cancel();
+    _resumeDebounceTimer = Timer(_resumeDebounce, () {
+      if (!_disposed) _onResumed();
+    });
+  }
+
+  void _onResumed() {
+    if (_disposed) return;
+
+    log.i('[Lifecycle] 📱 Resumed');
+
+    // 오래 백그라운드였으면 강한 새로고침 힌트, 아니면 캐시기반 리로드 힌트
+    _onSmartResumeCheck();
+
+    // 전역 bus에 foreground 시그널 브로드캐스트
+    _emitForegroundSignal();
+  }
+
+  void _onPaused() {
+    if (_disposed) return;
+
+    log.i('[Lifecycle] 🌙 Paused');
+
+    // 전역 bus에 background 시그널 브로드캐스트
+    _emitBackgroundSignal();
+  }
+
+  // ─────────────────────────────────────────────────────────
+  // Smart resume logic
+  // ─────────────────────────────────────────────────────────
+  //
+  // pause 이후 얼마나 오래 있었는지 계산해서:
+  // - 오래면 "kw.refresh" (데이터 다시 긁어)
+  // - 짧으면 "kw.reloadFromCache" (화면만 빠르게 리드로우)
+  //
+  // UI 쪽은 이 시그널을 listen해서 적절히 반응하면 된다.
+  void _onSmartResumeCheck() {
+    final bgDuration = _backgroundDurationSinceLastPause();
+
+    if (bgDuration > Duration.zero) {
+      log.d('[Lifecycle] backgroundDuration=${_fmt(bgDuration)}');
+    }
+
+    if (bgDuration >= _backgroundThreshold) {
+      _emitRefreshHint(reason: 'bg>=${_backgroundThreshold.inMinutes}m');
+    } else {
+      _emitReloadFromCacheHint(
+        reason: 'bg<${_backgroundThreshold.inMinutes}m',
+      );
+    }
+  }
+
+  Duration _backgroundDurationSinceLastPause() {
+    if (_lastPauseTime == null) return Duration.zero;
+    return DateTime.now().difference(_lastPauseTime!);
+    // NOTE: inactive/hidden 등은 아직 합산 안 함.
+    // 필요하면 여기서도 기록해서 합칠 수 있다.
+  }
+
+  // ─────────────────────────────────────────────────────────
+  // SignalBus bridge
+  // ─────────────────────────────────────────────────────────
+  //
+  // SignalBus는 앱 전역 이벤트 버스.
+  // emitForegrounded() 등은
+  //  - legacy typed(AppForegrounded()) 신호
+  //  - AppEvent('app.foregrounded') 브로드캐스트
+  // 둘 다 쏜다.
+  //
+  // _safeBusCall() 로 감싸서
+  // 테스트/스토리북처럼 bus가 안 깔린 환경에서도 터지지 않게 한다.
+
+  void _emitForegroundSignal() {
+    _safeBusCall((bus) {
+      bus.emitForegrounded();
+      log.i('[Lifecycle] 🔔 signal: app.foregrounded');
+    });
+  }
+
+  void _emitBackgroundSignal() {
+    _safeBusCall((bus) {
+      bus.emitBackgrounded();
+      log.i('[Lifecycle] 🔔 signal: app.backgrounded');
+    });
+  }
+
+  void _emitRefreshHint({required String reason}) {
+    _safeBusCall((bus) {
+      bus.emitType('kw.refresh', {'reason': reason}, /*sticky=*/ false);
+      log.i('[Lifecycle] 🔁 kw.refresh (reason=$reason)');
+    });
+  }
+
+  void _emitReloadFromCacheHint({required String reason}) {
+    _safeBusCall((bus) {
+      bus.emitType('kw.reloadFromCache', {'reason': reason}, false);
+      log.i('[Lifecycle] ♻️ kw.reloadFromCache (reason=$reason)');
+    });
+  }
+
+  /// SignalBus 미주입/미override 환경(예: 위젯 테스트)에서 안전하게 호출하기 위한 래퍼.
+  void _safeBusCall(void Function(SignalBus) fn) {
+    try {
+      final bus = ref.read(signalBusProvider);
+      fn(bus);
+    } catch (_) {
+      // bus가 아직 ProviderScope에 안 깔린 경우는 그냥 무시
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────
+  // Public cache ops (optional debug hooks)
+  // ─────────────────────────────────────────────────────────
+
+  /// 캐시/설정류만 삭제하고 watchlist 등은 유지
+  Future<void> clearAllCache() async {
+    if (_disposed || !_hiveInitialized) return;
+    await _hive.clearAllData();
+    log.i('[Lifecycle] 🧹 Cleared general cache (watchlist kept)');
+  }
+
+  /// Hive 전체 날리기 (개발/디버그용)
+  Future<void> nukeEverything() async {
+    if (_disposed || !_hiveInitialized) return;
+    await _hive.clearEverything();
+    log.w('[Lifecycle] 💣 Nuke everything (watchlist included)');
+  }
+
+  // ─────────────────────────────────────────────────────────
+  // Diagnostics / Status
+  // ─────────────────────────────────────────────────────────
+
+  /// 현재 상태를 Map으로 리턴 (디버그 UI에서 그대로 보여주기 좋음)
+  Map<String, dynamic> getStatus() {
+    return {
+      'lifecycle': {
+        'state': _currentState.name,
+        'uptime': _fmt(uptime),
+        'resume_count': _resumeCount,
+        'pause_count': _pauseCount,
+        'last_resume': _lastResumeTime?.toIso8601String(),
+        'last_pause': _lastPauseTime?.toIso8601String(),
+      },
+      'timers': {
+        'ttl_cleanup_interval_min': _ttlCleanupInterval.inMinutes,
+        'ttl_cleanup_max_per_tick': _ttlCleanupMaxPerTick,
+      },
+      'bg_policy': {
+        'bg_threshold_min': _backgroundThreshold.inMinutes,
+      },
+      'hive': {
+        'initialized': _hiveInitialized,
+      },
+      'platform': {
+        'os': _platformOS(),
+        'ver': _platformVer(),
+      },
+      'timestamp': DateTime.now().toIso8601String(),
+    };
+  }
+
+  /// HiveService.getDataSummary()까지 합친 진단용 풀 스냅샷
+  Map<String, dynamic> getAllStats() {
+    Map<String, dynamic> hiveSummary = {'error': 'hive_not_ready'};
+    try {
+      hiveSummary = _hive.getDataSummary();
+    } catch (_) {
+      // hive 미초기화거나 오류면 기본값 유지
+    }
+
+    return {
+      'app': getStatus(),
+      'hive': hiveSummary,
+    };
+  }
+
+  /// 상태를 로그에 덤프 (개발자용)
+  void logStatus() {
+    log.d('[Lifecycle] ===== Status =====');
+    log.d(getStatus().toString());
+    if (_hiveInitialized) {
+      _hive.logStatus();
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────
+  // Dispose
+  // ─────────────────────────────────────────────────────────
+
+  /// Lifecycle 매니저 정리 루틴.
+  ///
+  /// - 타이머 취소
+  /// - WidgetsBinding observer 해제
+  /// - HiveService.dispose() 호출
+  ///   (HiveService 쪽에서 kDebugMode일 때만 실제 Hive.close() 하고,
+  ///    릴리스 빌드는 그냥 keep-alive)
+  /// - _disposed=true
+  ///
+  /// 중복 호출해도 안전하다.
+  void dispose() {
+    if (_disposed) return;
+
+    log.i('[Lifecycle] Disposing...');
+
+    try {
+      _resumeDebounceTimer?.cancel();
+      _resumeDebounceTimer = null;
+
+      _ttlCleanupTimer?.cancel();
+      _ttlCleanupTimer = null;
+
+      if (WidgetsBinding.instance != null) {
+        WidgetsBinding.instance.removeObserver(this);
+      }
+
+      if (_hiveInitialized) {
+        _hive.dispose();
+      }
+    } catch (e, st) {
+      log.e('[Lifecycle] Dispose error', e, st);
+    } finally {
+      _disposed = true;
+      log.i('[Lifecycle] ✅ Disposed');
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────
+  // Helpers
+  // ─────────────────────────────────────────────────────────
+
+  /// 사람이 보기 편한 Duration 문자열.
+  String _fmt(Duration d) {
+    final days = d.inDays;
+    final hrs = d.inHours % 24;
+    final mins = d.inMinutes % 60;
+    final secs = d.inSeconds % 60;
+
+    if (days > 0) return '${days}d ${hrs}h ${mins}m';
+    if (hrs > 0) return '${hrs}h ${mins}m ${secs}s';
+    if (mins > 0) return '${mins}m ${secs}s';
+    return '${secs}s';
+  }
+
+  /// kIsWeb 여부를 감안해서 안전하게 OS 문자열 뽑는 헬퍼
+  String _platformOS() {
+    if (kIsWeb) return 'web';
+    try {
+      return Platform.operatingSystem;
+    } catch (_) {
+      return 'unknown';
+    }
+  }
+
+  String _platformVer() {
+    if (kIsWeb) return 'n/a';
+    try {
+      return Platform.operatingSystemVersion;
+    } catch (_) {
+      return 'n/a';
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+// Riverpod Provider
+// ─────────────────────────────────────────────────────────
+//
+// ref.read(appLifecycleManagerProvider).initialize() 로 외부에서 호출.
+// ref.onDispose(...)로 ProviderScope 내려갈 때 자동 정리.
+//
+// 일반적인 앱에서는 ProviderScope 루트에서 한 번만 살아있다고 가정.
+final appLifecycleManagerProvider = Provider<AppLifecycleManager>((ref) {
+  final mgr = AppLifecycleManager(ref);
+  ref.onDispose(mgr.dispose);
+  return mgr;
+});
+\n\n// ====== lib/core/extensions/result.dart ======\n
+// lib/core/extensions/result.dart
+//
+// Result<T, E>
+// - 함수/리포지토리/서비스에서 throw 대신 반환할 수 있는 Either 스타일 유틸.
+//
+// 사용 예:
+// Future<Result<User, AppException>> loadUser(...) async {
+//   try {
+//     final user = await api.fetchUser(...);
+//     return Ok(user);
+//   } on DioException catch (dioErr) {
+//     return Err(NetworkException.fromDio(dioErr));
+//   } catch (e) {
+//     return Err(AppException('unknown error', originalException: e is Exception ? e : null));
+//   }
+// }
+//
+// UI 쪽:
+// final r = await loadUser(...);
+// r.when(
+//   ok: (user) => showUser(user),
+//   err: (e)   => showError(e.toSafeMessage()),
+// );
+//
+// 추가로 thenAsync() 같은 체이닝도 지원.
+// ex)
+// final r2 = await r.thenAsync((user) => repo.loadHoldings(user.id));
+//
+// ⚠ 변경점 (안전성 개선)
+// - thenAsync()의 반환 타입이 Result<U, AppException> 으로 넓어졌다.
+//   왜?
+//   예전 구현은 Result<U, E>를 리턴하면서 내부에서
+//   "잡은 예외 e(AppException)을 E로 캐스팅" 했기 때문에,
+//   E와 e의 실제 런타임 타입이 안 맞으면 cast 에러로 크래시 날 수 있었다.
+//   이제는 에러 타입을 AppException으로 상향(widen)해서
+//   그런 다운캐스트가 절대 안 일어나도록 막았다.
+//
+
+import 'package:meta/meta.dart';
+import '../error/app_exception.dart';
+
+@immutable
+sealed class Result<T, E extends AppException> {
+  const Result();
+
+  // ─────────────────────────────────────────────────────────
+  // 분기 / 매칭
+  // ─────────────────────────────────────────────────────────
+
+  /// 성공/실패에 따라 분기 처리
+  R when<R>({
+    required R Function(T value) ok,
+    required R Function(E error) err,
+  }) {
+    if (this is Ok<T, E>) {
+      return ok((this as Ok<T, E>).value);
+    } else {
+      return err((this as Err<T, E>).error);
+    }
+  }
+
+  /// match (네이밍만 다른 alias)
+  R match<R>({
+    required R Function(T value) onSuccess,
+    required R Function(E error) onError,
+  }) {
+    if (this is Ok<T, E>) {
+      return onSuccess((this as Ok<T, E>).value);
+    } else {
+      return onError((this as Err<T, E>).error);
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────
+  // 상태 helpers
+  // ─────────────────────────────────────────────────────────
+
+  bool get isOk => this is Ok<T, E>;
+  bool get isErr => this is Err<T, E>;
+
+  /// 성공 값 (없으면 null)
+  T? get valueOrNull => isOk ? (this as Ok<T, E>).value : null;
+
+  /// 실패 예외 (없으면 null)
+  E? get errorOrNull => isErr ? (this as Err<T, E>).error : null;
+
+  // ─────────────────────────────────────────────────────────
+  // map / mapErr
+  // ─────────────────────────────────────────────────────────
+
+  /// 성공 값을 변환하고, 에러는 그대로 둔다.
+  Result<U, E> map<U>(U Function(T value) f) {
+    if (this is Ok<T, E>) {
+      return Ok<U, E>(f((this as Ok<T, E>).value));
+    } else {
+      return Err<U, E>((this as Err<T, E>).error);
+    }
+  }
+
+  /// 에러를 다른 예외 타입으로 변환한다.
+  /// 성공 시에는 기존 값을 유지하되 에러 제네릭만 교체.
+  Result<T, F> mapErr<F extends AppException>(F Function(E error) f) {
+    if (this is Err<T, E>) {
+      final err = (this as Err<T, E>).error;
+      return Err<T, F>(f(err));
+    }
+    return Ok<T, F>((this as Ok<T, E>).value);
+  }
+
+  // ─────────────────────────────────────────────────────────
+  // thenAsync
+  //
+  // - 성공일 때만 비동기 후속 작업 실행
+  // - 실패면 그냥 실패 전달
+  //
+  // ⚠ 주의:
+  //   반환 타입이 Result<U, AppException> 인 이유는,
+  //   후속 비동기 f()에서 어떤 AppException 서브타입이 터질지
+  //   컴파일타임에 정확히 보장 못 하기 때문.
+  //   (즉, 기존처럼 Result<U, E>로 고집하면 다운캐스트 크래시 가능)
+  // ─────────────────────────────────────────────────────────
+  Future<Result<U, AppException>> thenAsync<U>(
+    Future<U> Function(T value) f,
+  ) async {
+    // 이미 실패 상태면 에러를 그대로 AppException으로 올려보낸다.
+    if (this is Err<T, E>) {
+      final err = (this as Err<T, E>).error;
+      return Err<U, AppException>(err);
+    }
+
+    // 성공 상태면 후속 비동기 실행
+    final T value = (this as Ok<T, E>).value;
+    try {
+      final u = await f(value);
+      return Ok<U, AppException>(u);
+    } on AppException catch (e) {
+      // AppException 계열은 그대로 Err로 래핑
+      return Err<U, AppException>(e);
+    } catch (err) {
+      // 완전 알 수 없는 일반 Exception → UnknownAppException으로 래핑
+      return Err<U, AppException>(
+        _UnknownAppException(
+          'Unhandled error in thenAsync',
+          originalException: err is Exception ? err : null,
+        ),
+      );
+    }
+  }
+
+  @override
+  String toString() {
+    if (this is Ok<T, E>) {
+      return 'Ok(${(this as Ok<T, E>).value})';
+    } else {
+      return 'Err(${(this as Err<T, E>).error})';
+    }
+  }
+}
+
+/// 성공 결과
+class Ok<T, E extends AppException> extends Result<T, E> {
+  final T value;
+  const Ok(this.value);
+}
+
+/// 실패 결과
+class Err<T, E extends AppException> extends Result<T, E> {
+  final E error;
+  const Err(this.error);
+}
+
+/// 내부용 fallback 예외
+/// - thenAsync() 등에서 "잡았는데 타입을 확정 못 하는 AppException"
+///   케이스를 안전하게 감싸기 위한 용도.
+class _UnknownAppException extends AppException {
+  const _UnknownAppException(
+    String message, {
+    Exception? originalException,
+  }) : super(
+          message,
+          code: 'UNKNOWN_APP_EXCEPTION',
+          originalException: originalException,
+        );
+
+  factory _UnknownAppException.from(AppException e) {
+    return _UnknownAppException(
+      e.message,
+      originalException: e.originalException,
+    );
+  }
+}
+\n\n// ====== lib/core/common/kw_types.dart ======\n
+// lib/core/common/kw_types.dart
+//
+// 공용 타입/뷰모델 모음.
+//
+// 포함:
+// - 지도/타일 좌표 유틸(BBox, tileFromLatLng, tileCenter, GeoPin)
+// - 상위 보유 종목 집계(TopHolding)
+// - 검색 관련(SearchHit / SearchResult)
+// - 대시보드/스냅샷/차량/부동산/랭킹 뷰모델들
+// - 자산 상세 뷰모델(AssetDetailVM)
+// - 사람 스냅샷 뷰모델(PersonSnapshotVM) ✅
+// - 신고서 VM(FilingVM) ✅
+//
+// 전부 불변 DTO 컨셉:
+//  - 모든 필드는 final
+//  - 생성자는 const
+//
+// 주의:
+//  - math.pow()는 num 리턴이라 double로 캐스팅.
+//  - BBox.contains()는 min/max가 뒤집혀 들어와도 안전하게 비교.
+//  - VehicleStatsVM 등은 repo가 fallback(0/[])를 채워서라도 항상 유효하게
+//    만들어서 넘겨주는 걸 전제로 required 로 잡는다.
+
+import 'dart:math' as math;
+
+import '../../domain/entities/asset.dart';
+import '../../domain/entities/filing.dart';
+
+/// 지도 뷰포트 경계 박스 (minLat/minLng/maxLat/maxLng)
+class BBox {
+  final double minLat;
+  final double minLng;
+  final double maxLat;
+  final double maxLng;
+
+  const BBox(this.minLat, this.minLng, this.maxLat, this.maxLng);
+
+  /// 위도/경도(lat,lng)가 이 BBox 안에 포함되는지 여부.
+  ///
+  /// 추가 안전장치:
+  ///   minLat > maxLat 처럼 잘못된 순서가 와도 내부에서 swap해서 판정.
+  bool contains(double lat, double lng) {
+    final loLat = (minLat < maxLat) ? minLat : maxLat;
+    final hiLat = (minLat < maxLat) ? maxLat : minLat;
+    final loLng = (minLng < maxLng) ? minLng : maxLng;
+    final hiLng = (minLng < maxLng) ? maxLng : minLng;
+
+    return lat >= loLat &&
+        lat <= hiLat &&
+        lng >= loLng &&
+        lng <= hiLng;
+  }
+
+  @override
+  String toString() =>
+      'BBox(lat:$minLat..$maxLat, lng:$minLng..$maxLng)';
+}
+
+/// 지도 핀/클러스터용 집계 결과
+class GeoPin {
+  final double lat;
+  final double lng;
+  final int count;          // 이 위치(클러스터)에 있는 자산 개수
+  final int totalValuation; // 해당 자산들의 신고서 기준 평가액 합계(KRW)
+
+  const GeoPin({
+    required this.lat,
+    required this.lng,
+    required this.count,
+    required this.totalValuation,
+  });
+
+  @override
+  String toString() =>
+      'GeoPin(lat:$lat,lng:$lng,count:$count,totalValuation:$totalValuation)';
+}
+
+/// 상위 보유 항목(자산 타입별 랭킹 뽑을 때 사용)
+class TopHolding {
+  final String name;        // 종목/라벨 (e.g. '삼성전자', '서울 강남 아파트', 'BTC')
+  final int holders;        // 보유 "명 수" 근사
+  final int totalValuation; // 해당 항목 평가액 합산(KRW)
+
+  const TopHolding({
+    required this.name,
+    required this.holders,
+    required this.totalValuation,
+  });
+
+  @override
+  String toString() =>
+      'TopHolding(name:$name,holders:$holders,totalValuation:$totalValuation)';
+}
+
+/// 🔁 레거시/라이트 버전 대시보드 VM
+///
+/// statsBox('latest')에서 exportDate / totalPersons / overview / averages /
+/// assetComposition[] / highestHolders{} 만 간단히 뽑아 쓰던 구 버전.
+/// 여전히 일부 화면에서 쓰고 있을 수 있으므로 유지.
+///
+/// 이제는 DashboardSnapshotVM이 메인이고,
+/// DashboardVM은 하위 호환용.
+class DashboardVM {
+  final DateTime? exportDate;
+  final int totalPersons;
+
+  /// ex) { 'netWorthTotal': ..., 'debtTotal': ... }
+  final Map<String, num> overview;
+
+  /// ex) { 'avgRealEstatePerPerson': ... }
+  final Map<String, num> averages;
+
+  /// 자산 구성 파이차트용
+  /// [
+  ///   { 'type': '부동산', 'totalValuation': ..., 'count': ..., 'percentage': ... },
+  ///   ...
+  /// ]
+  final List<Map<String, dynamic>> assetComposition;
+
+  /// { 'netWorth': {...}, 'securities': {...}, ... }
+  /// 이건 그냥 raw map 그대로 박는다.
+  final Map<String, dynamic> highestHolders;
+
+  const DashboardVM({
+    required this.exportDate,
+    required this.totalPersons,
+    required this.overview,
+    required this.averages,
+    required this.assetComposition,
+    required this.highestHolders,
+  });
+
+  @override
+  String toString() =>
+      'DashboardVM(totalPersons:$totalPersons,exportDate:$exportDate)';
+}
+
+/// 검색 결과의 1줄 요약
+class SearchHit {
+  final String kind;    // 'person' | 'asset' | 'holding'
+  final String id;      // entity id
+  final String title;
+  final String subtitle;
+
+  const SearchHit({
+    required this.kind,
+    required this.id,
+    required this.title,
+    required this.subtitle,
+  });
+
+  /// ✅ overview_page.dart 등 UI 단에서
+  ///  kind 에 따라 바로 분기해서 쓰도록 해주는 호환용 게터
+  ///
+  /// - asset 검색이면 → id 그대로
+  /// - 아니면 → 빈 문자열
+  String get assetId => kind == 'asset' ? id : '';
+
+  /// ✅ person / holding 검색일 때 바로 personId 로 접근 가능하게
+  ///
+  /// - person → id
+  /// - holding → 보통 holder 기준이므로 일단 id 넘겨줌
+  /// - 그 외 → 빈 문자열
+  String get personId =>
+      (kind == 'person' || kind == 'holding') ? id : '';
+
+  @override
+  String toString() =>
+      'SearchHit(kind:$kind,id:$id,title:$title,subtitle:$subtitle)';
+}
+
+/// 전역 검색 결과
+class SearchResult {
+  final List<SearchHit> persons;
+  final List<SearchHit> assets;
+  final List<SearchHit> holdings;
+
+  const SearchResult({
+    required this.persons,
+    required this.assets,
+    required this.holdings,
+  });
+
+  @override
+  String toString() =>
+      'SearchResult(persons:${persons.length},assets:${assets.length},holdings:${holdings.length})';
+}
+
+// ─────────────────────────────────────────────
+// WebMercator tile helpers (지도 클러스터링용)
+// ─────────────────────────────────────────────
+
+/// 위/경도(lat,lng) → WebMercator 타일 좌표(z/x/y)
+///
+/// zoom은 일반적으로 10~16 사이.
+/// 여기선 기본 12 (data/constants/index_keys.dart 의 tileZoomDefault 와
+/// 런타임에서만 맞춰 쓰면 됨; core/common 은 data 에 의존 안 함).
+({int z, int x, int y}) tileFromLatLng(
+  double lat,
+  double lng, {
+  int zoom = 12,
+}) {
+  // math.pow() → num이라서 double 캐스팅
+  final double n = math.pow(2.0, zoom).toDouble();
+
+  final double xFloat = (lng + 180.0) / 360.0 * n;
+  final int x = xFloat.floor();
+
+  final double latRad = lat * math.pi / 180.0;
+  final double yFloat =
+      (1.0 -
+              math.log(math.tan(latRad) + 1 / math.cos(latRad)) /
+                  math.pi) /
+          2.0 *
+          n;
+  final int y = yFloat.floor();
+
+  return (z: zoom, x: x, y: y);
+}
+
+/// 타일(z/x/y)의 대표 좌표(lat,lng)를 근사.
+({double lat, double lng}) tileCenter(int z, int x, int y) {
+  final double n = math.pow(2.0, z).toDouble();
+
+  final double tileLng = x / n * 360.0 - 180.0;
+
+  final double y2 = math.pi * (1 - 2 * y / n);
+  final double tileLat =
+      180.0 /
+          math.pi *
+          math.atan(
+            0.5 * (math.exp(y2) - math.exp(-y2)),
+          );
+
+  return (lat: tileLat, lng: tileLng);
+}
+
+// ─────────────────────────────────────────────
+// ==== 새 대시보드 / 상세 화면용 뷰모델 DTO들 ====
+// ─────────────────────────────────────────────
+
+/// 홈 전체 스냅샷(강화형)
+///
+/// DashboardSnapshotVM는 홈/메인 대시보드에서
+/// 한 번에 다 써버릴 수 있게 statsBox('latest') + 파생치까지
+/// 전부 모은 형태.
+class DashboardSnapshotVM {
+  const DashboardSnapshotVM({
+    required this.exportDate,
+    required this.totalPersons,
+    required this.overviewCards,
+    required this.averagesCards,
+    required this.assetComposition,
+    required this.topAssetRankings,
+    required this.realEstateAgg,
+    required this.vehicleStats,
+    required this.notes,
+  });
+
+  /// 통계 산출 기준 시각
+  final DateTime? exportDate;
+
+  /// 전체 공개대상 인물 수 등
+  final int totalPersons;
+
+  /// 상단 요약 카드들
+  /// ex) { 'netWorthTotal': ..., 'debtTotal': ..., 'netWorthAvg': ... }
+  ///
+  /// 👉 여기서는 dynamic 으로 잡아서 data 층에서
+  /// int/double 섞여 와도 안 터지게 함.
+  final Map<String, dynamic> overviewCards;
+
+  /// 1인 평균 등 세부 카드들
+  final Map<String, dynamic> averagesCards;
+
+  /// 자산 구성 파이차트/리스트용
+  /// [
+  ///   { 'type': '부동산', 'totalValuation': 9.3e12, 'count': 2152, 'percentage': 61.2 },
+  ///   ...
+  /// ]
+  final List<Map<String, dynamic>> assetComposition;
+
+  /// "자산별 순위" 카드 모음.
+  /// [
+  ///   {
+  ///     'assetType': '부동산',
+  ///     'topHolderName': 'OOO',
+  ///     'amount': 5081000000000,
+  ///     'extra': '법원행정처 · 기획조정실장',
+  ///   },
+  ///   ...
+  /// ]
+  final List<Map<String, dynamic>> topAssetRankings;
+
+  /// 지역별 부동산 breakdown
+  /// [
+  ///   {
+  ///     'regionName': '서울특별시',
+  ///     'assetCount': 6594,
+  ///     'personCount': 2886,
+  ///     'totalValuation': 39700000000000,
+  ///   },
+  ///   ...
+  /// ]
+  final List<Map<String, dynamic>> realEstateAgg;
+
+  /// 차량 통계 카드 전체 블럭
+  final VehicleStatsVM vehicleStats;
+
+  /// 하단 주석/면책 조항 등
+  final List<String> notes;
+
+  @override
+  String toString() =>
+      'DashboardSnapshotVM(totalPersons:$totalPersons,exportDate:$exportDate)';
+}
+
+/// 부동산 지역 breakdown 테이블 전용
+class RealEstateStatsVM {
+  const RealEstateStatsVM({
+    required this.rows,
+  });
+
+  /// rows[i] = {
+  ///   'regionName': '서울특별시',
+  ///   'assetCount': 6594,
+  ///   'personCount': 2886,
+  ///   'totalValuation': 39700000000000,
+  /// }
+  final List<Map<String, dynamic>> rows;
+
+  @override
+  String toString() => 'RealEstateStatsVM(rows:${rows.length})';
+}
+
+/// 차량 통계 전용 카드 뷰모델
+class VehicleStatsVM {
+  const VehicleStatsVM({
+    required this.totalVehicles,        // 전체 차량 대수
+    required this.totalOwners,          // 차량 보유자 수
+    required this.avgVehiclesPerOwner,  // 1인당 평균 차량 수
+    required this.totalVehicleValue,    // 전체 차량 신고가치 총합(KRW)
+    required this.maxHolderName,        // 차량 가장 많이 가진 사람 이름
+    required this.maxHolderCount,       // 그 사람이 가진 차량 대수
+    required this.maxHolderOrgTitle,    // 그 사람 직함/소속
+    required this.avgCarValue,          // 차량 1대 평균가치(KRW)
+    required this.mostExpensiveCar,     // { ownerName, valueKRW, desc }
+    required this.cheapestCar,          // { ownerName, valueKRW, desc }
+  });
+
+  final int totalVehicles;
+  final int totalOwners;
+  final double avgVehiclesPerOwner;
+  final int totalVehicleValue;
+
+  final String maxHolderName;
+  final int maxHolderCount;
+  final String maxHolderOrgTitle;
+
+  final int avgCarValue;
+
+  final Map<String, dynamic> mostExpensiveCar;
+  final Map<String, dynamic> cheapestCar;
+
+  @override
+  String toString() =>
+      'VehicleStatsVM(totalVehicles:$totalVehicles,totalOwners:$totalOwners)';
+}
+
+/// 특정 자산 타입 상위 랭킹 섹션 (예: "stock", "building", "crypto"...)
+class TopHoldingsSectionVM {
+  const TopHoldingsSectionVM({
+    required this.assetType,
+    required this.items,
+  });
+
+  final String assetType;
+
+  /// items[i] = {
+  ///   'label': '삼성전자',
+  ///   'holders': 123,
+  ///   'totalValuation': 999999999,
+  /// }
+  final List<Map<String, dynamic>> items;
+
+  @override
+  String toString() =>
+      'TopHoldingsSectionVM(assetType:$assetType,items:${items.length})';
+}
+
+/// 자산 상세 뷰모델(확장형)
+///
+/// Asset (기본 필드 + personId / declaredPeriod / locationId / category 등)
+/// + holdings (해당 asset 관련 보유 정보들)
+/// + ownerPersons (소유자/관련자 요약)
+/// + filingMeta (최신 신고서 스냅샷)
+///
+/// ❗️주의: 이건 어디까지나 "UI가 쓰기 좋은 형태"다.
+/// data/models 쪽에서 바로 이걸 쓰지 말고, repo에서 변환해서 넘겨라.
+class AssetDetailVM {
+  const AssetDetailVM({
+    required this.asset,
+    required this.holdings,
+    required this.ownerPersons,
+    required this.filingMeta,
+  });
+
+  final Asset asset;
+
+  /// holdings[i] = {
+  ///   'holderName': '홍길동',
+  ///   'shares': 1234,
+  ///   'pct': 12.3,
+  ///   'valueKRW': 456000000,
+  /// }
+  final List<Map<String, dynamic>> holdings;
+
+  /// ownerPersons[i] = {
+  ///   'id': 'kw_person_abc',
+  ///   'name': '홍길동',
+  ///   'org': '국회',
+  ///   'title': '의원',
+  /// }
+  final List<Map<String, dynamic>> ownerPersons;
+
+  /// filingMeta = {
+  ///   'filingId': 'kw_filing_2024_xxx',
+  ///   'registeredDate': '2024-03-28T00:00:00Z',
+  ///   'personId': 'kw_person_abc',
+  /// }
+  final Map<String, dynamic>? filingMeta;
+
+  @override
+  String toString() =>
+      'AssetDetailVM(asset:${asset.id},holdings:${holdings.length},owners:${ownerPersons.length})';
+}
+
+// ─────────────────────────────────────────────
+// ==== 이번판 추가 DTO들 ====
+// ─────────────────────────────────────────────
+
+/// 사람 스냅샷 VM
+///
+/// - 인물 상세 페이지 첫 화면 / 우측 패널에서 바로 쓰는 용도
+/// - 실제 Person 엔티티에서 들어올 수 있는 부가 필드(regionHint, latestDeclaredPeriod, assetCount)를
+///   한 번에 묶어둔 형태
+/// - filings 는 간단 버전(최근 신고 몇 개만)으로 붙일 수 있게 해둔다.
+class PersonSnapshotVM {
+  const PersonSnapshotVM({
+    required this.personId,
+    required this.name,
+    required this.org,
+    required this.title,
+    required this.regionHint,
+    required this.latestDeclaredPeriod,
+    required this.assetCount,
+    required this.filings,
+  });
+
+  final String personId;
+  final String name;
+  final String? org;
+  final String? title;
+
+  /// ex) "서울특별시 강남구"
+  final String? regionHint;
+
+  /// ex) "2025-01", "2024-12"
+  final String? latestDeclaredPeriod;
+
+  /// 이 인물이 가진 자산 수 (ingest 때 누적)
+  final int? assetCount;
+
+  /// 최근 신고서들 (간단 VM)
+  final List<FilingVM> filings;
+
+  @override
+  String toString() =>
+      'PersonSnapshotVM(id:$personId,name:$name,assets:$assetCount,filings:${filings.length})';
+}
+
+/// 신고서 VM (UI 친화형)
+///
+/// - rich 필드가 있으면 title/source/url 에 넣어두고
+/// - 최소형 덤프라도 id/personId/registeredDate 는 항상 채워둔다.
+class FilingVM {
+  const FilingVM({
+    required this.id,
+    required this.personId,
+    required this.registeredDate,
+    this.title,
+    this.source,
+    this.url,
+    this.type,
+
+    // ↓↓↓ 아래는 UI 시트에서만 쓰는 선택 필드들 (있을 때만 채움)
+    this.formName,
+    this.year,
+    this.reportYear,
+    this.submittedAt,
+    this.createdAt,
+    this.status,
+    this.filerName,
+    this.personName,
+    this.filerPosition,
+    this.personPosition,
+    this.organization,
+    this.department,
+    this.totalAssets,
+    this.estateTotal,
+    this.assetTotal,
+    this.totalLiabilities,
+    this.liabilityTotal,
+    this.notes,
+    this.memo,
+    this.remark,
+    this.period,
+    this.formCode,
+    this.attachments,
+    this.sourceUrl,
+    this.originalUrl,
+  });
+
+  /// 신고서/문서 ID
+  final String id;
+
+  /// 이 신고서/문서에 "연관된" 사람 ID
+  /// - stub 에서는 항상 1명이라 문자열로 바로 들어오고
+  /// - rich 에서는 여러 명 중 첫 번째(대표)만 넣는다.
+  final String personId;
+
+  /// 신고/게재/발행 시각
+  /// - stub → registeredDate
+  /// - rich → publishedAt
+  final DateTime? registeredDate;
+
+  /// 문서 제목 (있으면)
+  final String? title;
+
+  /// 출처/언론사/기관명 (있으면)
+  final String? source;
+
+  /// 원문 URL (있으면)
+  final String? url;
+
+  /// FilingType 문자열 (ex. "filing", "news", "report", ...)
+  final String? type;
+
+  // ─────────────────────────────────────────────
+  // ★ UI 전용 확장 필드들 ★
+  // (sheet 에서만 필요하니까 여기서 전부 optional 로 폭넓게 받아둔다)
+  // ─────────────────────────────────────────────
+
+  /// 표시용 서식 이름 (예: "재산변동사항 신고서")
+  final String? formName;
+
+  /// 신고 연도
+  final int? year;
+
+  /// 별도 보고 연도 필드가 있을 때
+  final int? reportYear;
+
+  /// 제출일(문자열) – ISO든 yyyy-MM-dd든 들어온 그대로 써버림
+  final String? submittedAt;
+
+  /// 생성일(문자열)
+  final String? createdAt;
+
+  /// 상태 (submitted/draft/rejected …)
+  final String? status;
+
+  /// 신고자 이름
+  final String? filerName;
+
+  /// 연결된 인물 이름 (filerName 없을 때 fallback)
+  final String? personName;
+
+  /// 신고자 직책
+  final String? filerPosition;
+
+  /// 연결된 인물 직책
+  final String? personPosition;
+
+  /// 기관명
+  final String? organization;
+
+  /// 부서명
+  final String? department;
+
+  /// 총자산
+  final num? totalAssets;
+
+  /// 부동산 총액
+  final num? estateTotal;
+
+  /// 기타 자산 총액
+  final num? assetTotal;
+
+  /// 총부채
+  final num? totalLiabilities;
+
+  /// 기타 부채 총액
+  final num? liabilityTotal;
+
+  /// 비고
+  final String? notes;
+
+  /// 메모
+  final String? memo;
+
+  /// remark
+  final String? remark;
+
+  /// 신고 기간/키 (예: "2025", "2025-03")
+  final String? period;
+
+  /// 서식 코드
+  final String? formCode;
+
+  /// 첨부 파일들
+  final List<String>? attachments;
+
+  /// 원본/포털 URL
+  final String? sourceUrl;
+
+  /// 오리지널 URL
+  final String? originalUrl;
+
+  /// ✅ 리치 Filing → VM 변환
+  ///
+  /// Filing(리치)은 구조가 다르다:
+  /// - personId 필드 없음 → personIds(List<String>) 중 첫 번째 것만 사용
+  /// - registeredDate 없음 → publishedAt 사용
+  /// - type 은 enum 이라 name 사용
+  factory FilingVM.fromFiling(Filing f) {
+    final String pid = (f.personIds.isNotEmpty) ? f.personIds.first : '';
+    final int y = f.publishedAt.toUtc().year;
+
+    return FilingVM(
+      id: f.id,
+      personId: pid,
+      registeredDate: f.publishedAt,
+      title: f.title.isNotEmpty ? f.title : null,
+      source: f.source.isNotEmpty ? f.source : null,
+      url: f.url.isNotEmpty ? f.url : null,
+      type: f.type.name,
+
+      // rich 에서 뽑을 수 있는 범위만 채움
+      year: y,
+      reportYear: y,
+      submittedAt: f.publishedAt.toUtc().toIso8601String(),
+      createdAt: f.fetchedAt.toUtc().toIso8601String(),
+      status: 'published',
+      // 필러/기관 정보는 rich Filing 기본 스키마에는 없으므로 null
+      period: f.periodKey,
+      sourceUrl: f.url.isNotEmpty ? f.url : null,
+      originalUrl: f.url.isNotEmpty ? f.url : null,
+      // 비고류는 summary 로 가볍게 매핑
+      notes: f.summary,
+      attachments: const <String>[],
+    );
+  }
+
+  /// ✅ Stub → VM 변환
+  ///
+  /// Hive filings 박스에 들어있는 얇은 행(FilingStub)에서
+  /// UI가 바로 쓸 수 있게 바꿔주는 버전.
+  factory FilingVM.fromStub(FilingStub s) {
+    final dt = s.registeredDate.toUtc();
+    final y = dt.year;
+
+    return FilingVM(
+      id: s.id,
+      personId: s.personId,
+      registeredDate: dt,
+      title: '공직자 재산신고서',
+      source: null,
+      url: null,
+      type: FilingType.filing.name,
+
+      // 시트에서 요구하는 필드들 최소 채워주기
+      formName: '재산 신고서',
+      year: y,
+      reportYear: y,
+      submittedAt: dt.toIso8601String(),
+      createdAt: dt.toIso8601String(),
+      status: 'submitted',
+      period: s.periodKey,
+      // 숫자계는 stub 에는 없으니 null 그대로
+      attachments: const <String>[],
+    );
+  }
+
+  @override
+  String toString() =>
+      'FilingVM(id:$id,person:$personId,date:$registeredDate,title:$title,year:$year,status:$status)';
+}
+\n\n// ====== lib/core/error/app_exception.dart ======\n
+// lib/core/error/app_exception.dart
+//
+// 변경 사항 요약:
+// - AppException.toSafeMessage() 그대로 두되, 각 서브클래스에서 굳이 안 건드림 (UI 안전 문자열은 message에만 의존하게 유지)
+// - NetworkException.fromDio() 안정성 보강:
+//    * dioError.type이 null이거나 새로운 DioExceptionType이어도 죽지 않음
+//    * statusCode / method / uri 등 nullable 안전 처리
+//    * dioError.message 없으면 fallback 메시지 생성
+// - _parseRetryAfter() 그대로 두되 공백/음수 방어 추가
+//
+// 나머지는 인터페이스/필드 호환 유지.
+
+import 'package:dio/dio.dart';
+
+/// 최상위 앱 예외
+/// - 모든 커스텀 예외는 이 클래스를 상속
+class AppException implements Exception {
+  /// 사용자에게 보여줄 수 있는 메시지
+  final String message;
+
+  /// 내부 로깅 / 식별용 코드 (예: 'NETWORK_TIMEOUT', 'INVALID_SCHEMA')
+  final String? code;
+
+  /// HTTP status code 등, 숫자 상태 코드
+  final int? statusCode;
+
+  /// 원래 던져진 실제 예외 (stack trace 추적용)
+  final Exception? originalException;
+
+  const AppException(
+    this.message, {
+    this.code,
+    this.statusCode,
+    this.originalException,
+  });
+
+  /// 로거나 crashlytics에 남길 때 쓸 구조화 데이터
+  Map<String, dynamic> toLogMap() => {
+        'type': runtimeType.toString(),
+        if (code != null) 'code': code,
+        if (statusCode != null) 'status': statusCode,
+        'message': message,
+        if (originalException != null)
+          'original': originalException.toString(),
+      };
+
+  /// 사용자 안전 메시지(UI 노출용)
+  String toSafeMessage() => message;
+
+  @override
+  String toString() => 'AppException(${toLogMap()})';
+}
+
+/// REST/HTTP 호출 중 발생한 예외
+///
+/// - method      : GET/POST...
+/// - uri         : 요청한 Uri
+/// - isTimeout   : 타임아웃 여부
+/// - isConnectionError : DNS 실패/네트워크 끊김 등
+class NetworkException extends AppException {
+  final String? method;
+  final Uri? uri;
+  final bool isTimeout;
+  final bool isConnectionError;
+
+  const NetworkException(
+    String message, {
+    String? code,
+    int? statusCode,
+    Exception? originalException,
+    this.method,
+    this.uri,
+    this.isTimeout = false,
+    this.isConnectionError = false,
+  }) : super(
+          message,
+          code: code,
+          statusCode: statusCode,
+          originalException: originalException,
+        );
+
+  @override
+  Map<String, dynamic> toLogMap() => {
+        ...super.toLogMap(),
+        if (method != null) 'method': method,
+        if (uri != null) 'uri': uri.toString(),
+        'timeout': isTimeout,
+        'conn_error': isConnectionError,
+      };
+
+  /// DioException → 적절한 예외로 변환
+  ///
+  /// 규칙:
+  /// - dio.type == cancel        → CancellationException
+  /// - statusCode == 429         → RateLimitException (Retry-After 해석)
+  /// - 나머지                     → NetworkException 일반형
+  factory NetworkException.fromDio(DioException dioError) {
+    final t = dioError.type;
+
+    // 1) 사용자가/코드가 요청 취소한 케이스
+    if (t == DioExceptionType.cancel) {
+      return CancellationException(
+        'Request cancelled',
+        originalException: dioError,
+        method: dioError.requestOptions.method,
+        uri: dioError.requestOptions.uri,
+      );
+    }
+
+    final status = dioError.response?.statusCode;
+    final method = dioError.requestOptions.method;
+    final uri = dioError.requestOptions.uri;
+
+    // 2) 429 레이트리밋
+    if (status == 429) {
+      final retryAfter = _parseRetryAfter(
+        dioError.response?.headers.value('retry-after'),
+      );
+      return RateLimitException(
+        'Too many requests',
+        retryAfter: retryAfter ?? const Duration(seconds: 1),
+        code: dioError.response?.statusMessage,
+        statusCode: status,
+        method: method,
+        uri: uri,
+        originalException: dioError,
+      );
+    }
+
+    // 3) 타임아웃/연결 문제 플래그 세팅
+    final isTimeout = t == DioExceptionType.connectionTimeout ||
+        t == DioExceptionType.receiveTimeout ||
+        t == DioExceptionType.sendTimeout;
+
+    final isConnErr = t == DioExceptionType.connectionError;
+
+    // 4) 메시지 fallback
+    final msg = dioError.message ??
+        (isTimeout
+            ? 'Network timeout'
+            : (isConnErr
+                ? 'Connection error'
+                : 'Network error'));
+
+    return NetworkException(
+      msg,
+      code: dioError.response?.statusMessage,
+      statusCode: status,
+      originalException: dioError,
+      method: method,
+      uri: uri,
+      isTimeout: isTimeout,
+      isConnectionError: isConnErr,
+    );
+  }
+
+  /// Retry-After 헤더 파싱
+  /// - "5" → 5초 대기
+  /// - HTTP-date 포맷은 지금은 생략하고 null
+  static Duration? _parseRetryAfter(String? raw) {
+    if (raw == null) return null;
+    final s = raw.trim();
+    if (s.isEmpty) return null;
+
+    // case 1) 숫자(초)
+    final secs = int.tryParse(s);
+    if (secs != null && secs >= 0) {
+      return Duration(seconds: secs);
+    }
+
+    // case 2) HTTP-date (RFC7231) → 구현 복잡하니까 지금은 생략
+    return null;
+  }
+}
+
+/// 사용자가/코드가 요청을 취소한 케이스
+///
+/// 예: 검색창에서 타이핑 중 이전 요청 취소하고 새로운 요청 날릴 때
+class CancellationException extends NetworkException {
+  final bool isUserCancellation;
+
+  const CancellationException(
+    String message, {
+    Exception? originalException,
+    String? method,
+    Uri? uri,
+    this.isUserCancellation = true,
+  }) : super(
+          message,
+          originalException: originalException,
+          method: method,
+          uri: uri,
+        );
+
+  @override
+  Map<String, dynamic> toLogMap() => {
+        ...super.toLogMap(),
+        'user_cancel': isUserCancellation,
+      };
+}
+
+/// 서버 레이트리밋(429) 응답
+///
+/// retryAfter: 다시 시도까지 대기 권장 시간
+class RateLimitException extends NetworkException {
+  final Duration retryAfter;
+
+  const RateLimitException(
+    String message, {
+    required this.retryAfter,
+    String? code,
+    int? statusCode,
+    String? method,
+    Uri? uri,
+    Exception? originalException,
+  }) : super(
+          message,
+          code: code,
+          statusCode: statusCode,
+          method: method,
+          uri: uri,
+          originalException: originalException,
+        );
+
+  @override
+  Map<String, dynamic> toLogMap() => {
+        ...super.toLogMap(),
+        'retry_after_ms': retryAfter.inMilliseconds,
+      };
+
+  @override
+  String toString() =>
+      'RateLimitException(retryAfter: ${retryAfter.inMilliseconds}ms, message: $message)';
+}
+
+/// JSON 파싱/형변환 등 데이터 해석 실패
+class DataParsingException extends AppException {
+  const DataParsingException(
+    String message, {
+    Exception? originalException,
+    String? code,
+  }) : super(
+          message,
+          code: code,
+          originalException: originalException,
+        );
+}
+
+/// 응답 포맷이 우리가 기대한 스키마랑 안 맞을 때
+class DataFormatException extends DataParsingException {
+  const DataFormatException(
+    String message, {
+    Exception? originalException,
+  }) : super(
+          message,
+          originalException: originalException,
+          code: 'INVALID_FORMAT',
+        );
+}
+
+/// 캐시 미스 같은 로컬 조회 실패
+class CacheMissException extends AppException {
+  const CacheMissException([
+    String message = 'Cache miss',
+  ]) : super(message, code: 'CACHE_MISS');
+}
+
+// ───────────────────────────────────────────────
+// KWhale 도메인 예외
+// (자산/보유내역/인덱스 등 our domain 전용)
+// ───────────────────────────────────────────────
+
+/// KWhale 데이터 계층(ingest/index/repo) 문제
+/// - 예: 인덱스 깨짐, 필수 필드 누락 등
+class KWhaleDataException extends AppException {
+  const KWhaleDataException(
+    String message, {
+    Exception? originalException,
+    String? code,
+  }) : super(
+          message,
+          code: code ?? 'KWH_DATA_ERROR',
+          originalException: originalException,
+        );
+}
+
+// 아래 네 개는 트레이딩/마켓 기능 붙일 때 그대로 재사용 가능.
+// 지금 당장 kwhale에선 안 써도 무해하니까 남겨둠.
+// 필요 없으면 지워도 됨. (지워도 다른 코드에는 영향 없음)
+
+class TradeException extends AppException {
+  const TradeException(
+    String message, {
+    Exception? originalException,
+  }) : super(message, originalException: originalException);
+}
+
+class OrderBookException extends AppException {
+  const OrderBookException(
+    String message, {
+    Exception? originalException,
+  }) : super(message, originalException: originalException);
+}
+
+class CandleException extends DataParsingException {
+  const CandleException(
+    String message, {
+    Exception? originalException,
+  }) : super(message, originalException: originalException);
+}
+
+class TickerException extends DataParsingException {
+  const TickerException(
+    String message, {
+    Exception? originalException,
+  }) : super(message, originalException: originalException);
+}
+\n\n// ====== lib/core/services/hive_service.dart ======\n
+// lib/core/services/hive_service.dart
+//
+// HiveService
+// - 전역 Hive 관리 (싱글톤)
+// - 공용 Box(openBox) + K-Whale 전용 Box(openKWhaleBoxes)
+// - TTL 캐시 / PM 네임스페이스 유틸
+//
+// 변경 포인트 (2025-10-30):
+// - K-Whale 전용 리치 신고서 박스 추가: kw_rich_filings
+//   → 옵션 박스라서 없다고 해서 전체가 깨지지 않도록 nullable 처리
+//   → openKWhaleBoxes()에서 한 번에 같이 연다
+//   → clear/close/debug 시에도 있으면만 처리
+//
+// 사용 패턴:
+//   final hive = HiveService();
+//   await hive.init();
+//   await hive.openKWhaleBoxes();
+//   ...
+//
+
+import 'package:flutter/foundation.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+
+import '../utils/logger.dart';
+
+class HiveService {
+  // ───────────────────────────────────────────────────────────
+  // 싱글톤
+  // ───────────────────────────────────────────────────────────
+  HiveService._();
+  static final HiveService _instance = HiveService._();
+  factory HiveService() => _instance;
+
+  // ───────────────────────────────────────────────────────────
+  // 공용 Box 이름
+  // ───────────────────────────────────────────────────────────
+  static const String _watchlistBoxName   = 'watchlist';
+  static const String _settingsBoxName    = 'settings';
+  static const String _preferencesBoxName = 'preferences';
+  static const String _cacheBoxName       = 'cache';
+
+  // PM namespaced cache keys / prefixes
+  static const String _pmPrefix         = 'pm:';          // 네임스페이스 prefix
+  static const String _pmPageKey        = 'pm:page:';     // 실제 키는 'pm:page:<n>'
+  static const String _pmLastFetchedKey = 'pm:lastFetched';
+
+  // TTL record field names (cacheBox에 넣는 Map 구조)
+  static const String _fExp = '__exp'; // epoch ms (int)
+  static const String _fVal = 'v';     // actual value
+
+  // ───────────────────────────────────────────────────────────
+  // 공용 Box 인스턴스
+  // ───────────────────────────────────────────────────────────
+  late final Box<String>  _watchlistBox;
+  late final Box<dynamic> _settingsBox;
+  late final Box<dynamic> _preferencesBox;
+  late final Box<dynamic> _cacheBox;
+
+  // ───────────────────────────────────────────────────────────
+  // K-Whale Box 이름/인스턴스
+  // ───────────────────────────────────────────────────────────
+  static const String kwPersonsBoxName    = 'kw_persons';
+  static const String kwFilingsBoxName    = 'kw_filings';
+  static const String kwAssetsBoxName     = 'kw_assets';
+  static const String kwHoldingsBoxName   = 'kw_holdings';
+  static const String kwGeoBoxName        = 'kw_geo';
+  static const String kwStatsBoxName      = 'kw_stats';
+  static const String kwIndexesBoxName    = 'kw_indexes';
+  // NEW: 리치 신고서/뉴스/첨부용 선택 박스
+  static const String kwRichFilingsBoxName = 'kw_rich_filings';
+
+  Box<Map>?     _kwPersons;
+  Box<Map>?     _kwFilings;
+  Box<Map>?     _kwAssets;
+  Box<Map>?     _kwHoldings;
+  Box<Map>?     _kwGeo;
+  Box<dynamic>? _kwStats;       // latest snapshot Map 저장
+  Box<dynamic>? _kwIndexes;     // 인덱스: key -> List<String> (set-like)
+  Box<Map>?     _kwRichFilings; // 선택: 리치 신고서(있으면 사용)
+
+  /// 주요 박스는 다 열렸는지
+  /// (richFilings는 옵션이라서 여기엔 안 넣는다)
+  bool get kwOpened =>
+      _kwPersons?.isOpen == true &&
+      _kwFilings?.isOpen == true &&
+      _kwAssets?.isOpen == true &&
+      _kwHoldings?.isOpen == true &&
+      _kwGeo?.isOpen == true &&
+      _kwStats?.isOpen == true &&
+      _kwIndexes?.isOpen == true;
+
+  // ───────────────────────────────────────────────────────────
+  // 상태
+  // ───────────────────────────────────────────────────────────
+  bool _initialized = false;
+  Future<void>? _initFuture;
+
+  bool get isInitialized => _initialized;
+
+  // ───────────────────────────────────────────────────────────
+  // 내부 헬퍼: init 여부 확인
+  // ───────────────────────────────────────────────────────────
+  void _checkInitialized(String operation) {
+    if (!_initialized) {
+      throw StateError(
+        'HiveService not initialized. Call init() before using $operation.',
+      );
+    }
+  }
+
+  // ───────────────────────────────────────────────────────────
+  // 안전 Getter
+  // ───────────────────────────────────────────────────────────
+  Box<String>  get watchlistBox   { _checkInitialized('watchlistBox');   return _watchlistBox; }
+  Box<dynamic> get settingsBox    { _checkInitialized('settingsBox');    return _settingsBox; }
+  Box<dynamic> get preferencesBox { _checkInitialized('preferencesBox'); return _preferencesBox; }
+  Box<dynamic> get cacheBox       { _checkInitialized('cacheBox');       return _cacheBox; }
+
+  // K-Whale 안전 Getter
+  Box<Map>     get kwPersonsBox     { _checkInitialized('kwPersonsBox');     return _kwPersons!; }
+  Box<Map>     get kwFilingsBox     { _checkInitialized('kwFilingsBox');     return _kwFilings!; }
+  Box<Map>     get kwAssetsBox      { _checkInitialized('kwAssetsBox');      return _kwAssets!; }
+  Box<Map>     get kwHoldingsBox    { _checkInitialized('kwHoldingsBox');    return _kwHoldings!; }
+  Box<Map>     get kwGeoBox         { _checkInitialized('kwGeoBox');         return _kwGeo!; }
+  Box<dynamic> get kwStatsBox       { _checkInitialized('kwStatsBox');       return _kwStats!; }
+  Box<dynamic> get kwIndexesBox     { _checkInitialized('kwIndexesBox');     return _kwIndexes!; }
+  // richFilings는 옵션이라서 있을 때만 호출해야 한다
+  Box<Map>     get kwRichFilingsBox { _checkInitialized('kwRichFilingsBox'); return _kwRichFilings!; }
+
+  // ───────────────────────────────────────────────────────────
+  // 초기화
+  // ───────────────────────────────────────────────────────────
+  Future<void> init() async {
+    if (_initialized) {
+      log.i('[HiveService] Already initialized, skipping');
+      return;
+    }
+    if (_initFuture != null) {
+      log.d('[HiveService] Init in progress, waiting…');
+      await _initFuture!;
+      return;
+    }
+
+    _initFuture = _doInit();
+    await _initFuture!;
+  }
+
+  Future<void> _doInit() async {
+    try {
+      log.i('[HiveService] Initialization started');
+      await Hive.initFlutter();
+      log.i('[HiveService] Hive.initFlutter() completed');
+
+      // compaction 전략
+      bool Function(int entries, int deleted) compact = (entries, deleted) {
+        if (entries < 500) return false;
+        return deleted > 1000 && (deleted / entries) > 0.20;
+      };
+
+      _watchlistBox   = await Hive.openBox<String>(_watchlistBoxName,    compactionStrategy: compact);
+      _settingsBox    = await Hive.openBox<dynamic>(_settingsBoxName,    compactionStrategy: compact);
+      _preferencesBox = await Hive.openBox<dynamic>(_preferencesBoxName, compactionStrategy: compact);
+      _cacheBox       = await Hive.openBox<dynamic>(_cacheBoxName,       compactionStrategy: compact);
+
+      _initialized = true;
+      log.i('[HiveService] ✅ Initialized');
+      logStatus();
+    } catch (e, st) {
+      log.e('[HiveService] ❌ Init failed', e, st);
+      _initialized = false;
+      rethrow;
+    } finally {
+      _initFuture = null;
+    }
+  }
+
+  // ───────────────────────────────────────────────────────────
+  // K-Whale 전용: 박스 오픈/정리
+  // ───────────────────────────────────────────────────────────
+  Future<void> openKWhaleBoxes() async {
+    _checkInitialized('openKWhaleBoxes');
+
+    if (kwOpened) {
+      // 선택 박스만 안 열린 경우도 있으니 한 번 더 시도
+      if (_kwRichFilings == null || _kwRichFilings?.isOpen != true) {
+        await _openKWhaleRichBoxIfExists();
+      }
+      log.d('[HiveService] K-Whale boxes already open');
+      return;
+    }
+
+    // K-Whale 데이터 박스는 꽤 커질 수 있어서 compaction 기준을 더 공격적으로
+    bool Function(int entries, int deleted) compactHeavy =
+        (entries, deleted) =>
+            entries >= 2000 &&
+            deleted > 2000 &&
+            (deleted / entries) > 0.25;
+
+    _kwPersons  = await Hive.openBox<Map>(kwPersonsBoxName,     compactionStrategy: compactHeavy);
+    _kwFilings  = await Hive.openBox<Map>(kwFilingsBoxName,     compactionStrategy: compactHeavy);
+    _kwAssets   = await Hive.openBox<Map>(kwAssetsBoxName,      compactionStrategy: compactHeavy);
+    _kwHoldings = await Hive.openBox<Map>(kwHoldingsBoxName,    compactionStrategy: compactHeavy);
+    _kwGeo      = await Hive.openBox<Map>(kwGeoBoxName,         compactionStrategy: compactHeavy);
+    _kwStats    = await Hive.openBox<dynamic>(kwStatsBoxName,   compactionStrategy: compactHeavy);
+    _kwIndexes  = await Hive.openBox<dynamic>(kwIndexesBoxName, compactionStrategy: compactHeavy);
+
+    // 선택 rich 박스 열기 (없으면 무시)
+    await _openKWhaleRichBoxIfExists(compactStrategy: compactHeavy);
+
+    log.i(
+      '[HiveService] ✅ K-Whale boxes opened '
+      '(persons=${_kwPersons!.length}, filings=${_kwFilings!.length}, assets=${_kwAssets!.length}, '
+      'holdings=${_kwHoldings!.length}, geo=${_kwGeo!.length}, stats=${_kwStats!.length}, '
+      'indexes=${_kwIndexes!.length}, rich=${_kwRichFilings?.length ?? 0})',
+    );
+  }
+
+  Future<void> _openKWhaleRichBoxIfExists({
+    bool Function(int entries, int deleted)? compactStrategy,
+  }) async {
+    try {
+      // null 이면 기본 전략으로 대체
+      final strategy = compactStrategy ??
+          (int entries, int deleted) {
+            // K-Whale 데이터는 커질 수 있으니까 좀 공격적으로
+            if (entries < 2000) return false;
+            return deleted > 2000 && (deleted / entries) > 0.25;
+          };
+
+      _kwRichFilings = await Hive.openBox<Map>(
+        kwRichFilingsBoxName,
+        compactionStrategy: strategy,
+      );
+
+      log.d(
+        '[HiveService] ✅ kw_rich_filings opened '
+        '(${_kwRichFilings!.length})',
+      );
+    } catch (e) {
+      // 없거나 생성 안 되면 그냥 옵션으로 스킵
+      log.w(
+        '[HiveService] kw_rich_filings not opened (optional), reason=$e',
+      );
+      _kwRichFilings = null;
+    }
+  }
+
+  Future<void> closeKWhaleBoxes() async {
+    if (_kwPersons?.isOpen == true)     await _kwPersons!.close();
+    if (_kwFilings?.isOpen == true)     await _kwFilings!.close();
+    if (_kwAssets?.isOpen == true)      await _kwAssets!.close();
+    if (_kwHoldings?.isOpen == true)    await _kwHoldings!.close();
+    if (_kwGeo?.isOpen == true)         await _kwGeo!.close();
+    if (_kwStats?.isOpen == true)       await _kwStats!.close();
+    if (_kwIndexes?.isOpen == true)     await _kwIndexes!.close();
+    if (_kwRichFilings?.isOpen == true) await _kwRichFilings!.close();
+
+    _kwPersons      = null;
+    _kwFilings      = null;
+    _kwAssets       = null;
+    _kwHoldings     = null;
+    _kwGeo          = null;
+    _kwStats        = null;
+    _kwIndexes      = null;
+    _kwRichFilings  = null;
+
+    log.i('[HiveService] ✅ K-Whale boxes closed');
+  }
+
+  Future<void> clearKWhaleAll() async {
+    _checkInitialized('clearKWhaleAll');
+
+    if (!kwOpened) {
+      await openKWhaleBoxes();
+    }
+
+    await Future.wait([
+      _kwPersons!.clear(),
+      _kwFilings!.clear(),
+      _kwAssets!.clear(),
+      _kwHoldings!.clear(),
+      _kwGeo!.clear(),
+      _kwStats!.clear(),
+      _kwIndexes!.clear(),
+      if (_kwRichFilings != null) _kwRichFilings!.clear(),
+    ]);
+
+    log.i('[HiveService] 🧹 K-Whale all cleared (incl. rich=${_kwRichFilings != null})');
+  }
+
+  Map<String, Object> kWhaleDebugInfo() {
+    return {
+      'opened': kwOpened,
+      'persons':       _kwPersons?.length ?? -1,
+      'filings':       _kwFilings?.length ?? -1,
+      'assets':        _kwAssets?.length ?? -1,
+      'holdings':      _kwHoldings?.length ?? -1,
+      'geo':           _kwGeo?.length ?? -1,
+      'stats':         _kwStats?.length ?? -1,
+      'indexes':       _kwIndexes?.length ?? -1,
+      'rich_filings':  _kwRichFilings?.length ?? 0,
+      'rich_open':     _kwRichFilings?.isOpen == true,
+    };
+  }
+
+  // ───────────────────────────────────────────────────────────
+  // Watchlist
+  // ───────────────────────────────────────────────────────────
+  Future<void> addToWatchlist(String ticker) async {
+    _checkInitialized('addToWatchlist');
+    final key = ticker.toUpperCase();
+    if (_watchlistBox.containsKey(key)) return;
+    await _watchlistBox.put(key, key);
+    log.i('[HiveService] Watchlist + $key');
+  }
+
+  Future<void> removeFromWatchlist(String ticker) async {
+    _checkInitialized('removeFromWatchlist');
+    final key = ticker.toUpperCase();
+    await _watchlistBox.delete(key);
+    log.i('[HiveService] Watchlist - $key');
+  }
+
+  List<String> getWatchlist() {
+    _checkInitialized('getWatchlist');
+    return _watchlistBox.values.toList()..sort();
+  }
+
+  bool isInWatchlist(String ticker) {
+    _checkInitialized('isInWatchlist');
+    return _watchlistBox.containsKey(ticker.toUpperCase());
+  }
+
+  Future<void> clearWatchlist() async {
+    _checkInitialized('clearWatchlist');
+    await _watchlistBox.clear();
+  }
+
+  int get watchlistCount => _initialized ? _watchlistBox.length : 0;
+
+  // ───────────────────────────────────────────────────────────
+  // Settings / Preferences
+  // ───────────────────────────────────────────────────────────
+  Future<void> putSetting(String key, dynamic value) async {
+    _checkInitialized('putSetting');
+    await _settingsBox.put(key, value);
+  }
+
+  T? getSetting<T>(String key, {T? defaultValue}) {
+    _checkInitialized('getSetting');
+    return _settingsBox.get(key, defaultValue: defaultValue) as T?;
+  }
+
+  Future<void> removeSetting(String key) async {
+    _checkInitialized('removeSetting');
+    await _settingsBox.delete(key);
+  }
+
+  Map<String, dynamic> getAllSettings() {
+    _checkInitialized('getAllSettings');
+    return Map<String, dynamic>.from(_settingsBox.toMap());
+  }
+
+  Future<void> clearSettings() async {
+    _checkInitialized('clearSettings');
+    await _settingsBox.clear();
+  }
+
+  int get settingsCount => _initialized ? _settingsBox.length : 0;
+
+  Future<void> putPreference(String key, dynamic value) async {
+    _checkInitialized('putPreference');
+    await _preferencesBox.put(key, value);
+  }
+
+  T? getPreference<T>(String key, {T? defaultValue}) {
+    _checkInitialized('getPreference');
+    return _preferencesBox.get(key, defaultValue: defaultValue) as T?;
+  }
+
+  Future<void> removePreference(String key) async {
+    _checkInitialized('removePreference');
+    await _preferencesBox.delete(key);
+  }
+
+  Map<String, dynamic> getAllPreferences() {
+    _checkInitialized('getAllPreferences');
+    return Map<String, dynamic>.from(_preferencesBox.toMap());
+  }
+
+  Future<void> clearPreferences() async {
+    _checkInitialized('clearPreferences');
+    await _preferencesBox.clear();
+  }
+
+  int get preferencesCount => _initialized ? _preferencesBox.length : 0;
+
+  // ───────────────────────────────────────────────────────────
+  // Generic Cache (non-TTL)
+  // ───────────────────────────────────────────────────────────
+  Future<void> putCache(String key, dynamic value) async {
+    _checkInitialized('putCache');
+    await _cacheBox.put(key, value);
+  }
+
+  T? getCache<T>(String key, {T? defaultValue}) {
+    _checkInitialized('getCache');
+    return _cacheBox.get(key, defaultValue: defaultValue) as T?;
+  }
+
+  Future<void> removeCache(String key) async {
+    _checkInitialized('removeCache');
+    await _cacheBox.delete(key);
+  }
+
+  Future<void> clearCache() async {
+    _checkInitialized('clearCache');
+    await _cacheBox.clear();
+  }
+
+  int get cacheCount => _initialized ? _cacheBox.length : 0;
+
+  // ───────────────────────────────────────────────────────────
+  // TTL Cache
+  // ───────────────────────────────────────────────────────────
+  Future<void> putCacheWithTTL(
+    String key,
+    dynamic value, {
+    required Duration ttl,
+  }) async {
+    _checkInitialized('putCacheWithTTL');
+    final expMs = DateTime.now().add(ttl).millisecondsSinceEpoch;
+
+    await _cacheBox.put(
+      key,
+      <String, dynamic>{
+        _fExp: expMs,
+        _fVal: value,
+      },
+    );
+  }
+
+  T? getCacheIfFresh<T>(String key) {
+    _checkInitialized('getCacheIfFresh');
+
+    final obj = _cacheBox.get(key);
+    if (obj == null) return null;
+
+    if (obj is Map && obj.containsKey(_fExp) && obj.containsKey(_fVal)) {
+      final exp = (obj[_fExp] as num?)?.toInt() ?? 0;
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      if (nowMs <= exp) {
+        return obj[_fVal] as T?;
+      }
+      // expired → 즉시 제거
+      _cacheBox.delete(key);
+      return null;
+    }
+
+    // TTL 래핑 안 된 값은 그냥 즉시 반환
+    return obj as T?;
+  }
+
+  bool isFreshCache(String key) {
+    _checkInitialized('isFreshCache');
+
+    final obj = _cacheBox.get(key);
+    if (obj == null) return false;
+    if (obj is! Map) return true;
+
+    final exp = (obj[_fExp] as num?)?.toInt() ?? 0;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    return nowMs <= exp;
+  }
+
+  Future<int> cleanupExpiredCache({int max = 500}) async {
+    _checkInitialized('cleanupExpiredCache');
+
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    int removed = 0;
+
+    for (final key in List.of(_cacheBox.keys)) {
+      if (removed >= max) break;
+
+      final v = _cacheBox.get(key);
+      if (v is Map && v.containsKey(_fExp)) {
+        final exp = (v[_fExp] as num?)?.toInt() ?? 0;
+        if (nowMs > exp) {
+          try {
+            await _cacheBox.delete(key);
+            removed++;
+          } catch (_) {
+            // single-key delete 실패는 무시
+          }
+        }
+      }
+    }
+
+    if (removed > 0) {
+      log.d('[HiveService] cleanupExpiredCache removed=$removed');
+    }
+    return removed;
+  }
+
+  // ───────────────────────────────────────────────────────────
+  // PM Namespaced Cache
+  // ───────────────────────────────────────────────────────────
+  Future<void> pmPutPage({
+    required int page,
+    required dynamic value,
+    required Duration ttl,
+  }) async {
+    await putCacheWithTTL('$_pmPageKey$page', value, ttl: ttl);
+  }
+
+  T? pmGetPageIfFresh<T>(int page) {
+    return getCacheIfFresh<T>('$_pmPageKey$page');
+  }
+
+  Future<void> pmWarmPages({
+    required int pages,
+    required List<dynamic> values,
+    required Duration ttl,
+  }) async {
+    assert(pages == values.length && pages > 0);
+    for (int i = 0; i < pages; i++) {
+      await pmPutPage(page: i + 1, value: values[i], ttl: ttl);
+    }
+  }
+
+  Future<void> pmSetLastFetched(DateTime ts) async {
+    await putCache(_pmLastFetchedKey, ts.millisecondsSinceEpoch);
+  }
+
+  DateTime? pmGetLastFetched() {
+    final ms = getCache<int>(_pmLastFetchedKey);
+    if (ms == null) return null;
+    return DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  Future<void> clearPmCache() async {
+    _checkInitialized('clearPmCache');
+
+    final keys = _cacheBox.keys
+        .whereType<String>()
+        .where((k) => k.startsWith(_pmPrefix))
+        .toList();
+
+    for (final k in keys) {
+      await _cacheBox.delete(k);
+    }
+
+    log.i('[HiveService] PM cache cleared (${keys.length} keys)');
+  }
+
+  Map<String, dynamic> getPmCacheStats() {
+    _checkInitialized('getPmCacheStats');
+
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    int total = 0;
+    int fresh = 0;
+    int expired = 0;
+
+    for (final entry in _cacheBox.toMap().entries) {
+      final key = entry.key;
+      if (key is! String || !key.startsWith(_pmPrefix)) continue;
+
+      total++;
+      final val = entry.value;
+
+      if (val is Map && val.containsKey(_fExp)) {
+        final expMs = (val[_fExp] as num?)?.toInt() ?? 0;
+        if (expMs >= nowMs) {
+          fresh++;
+        } else {
+          expired++;
+        }
+      } else {
+        fresh++;
+      }
+    }
+
+    return {
+      'total': total,
+      'fresh': fresh,
+      'expired': expired,
+      'lastFetched': pmGetLastFetched()?.toIso8601String(),
+    };
+  }
+
+  // ───────────────────────────────────────────────────────────
+  // Diagnostics / Maintenance
+  // ───────────────────────────────────────────────────────────
+  Future<void> clearAllData() async {
+    _checkInitialized('clearAllData');
+    await Future.wait([
+      _settingsBox.clear(),
+      _preferencesBox.clear(),
+      _cacheBox.clear(),
+    ]);
+    log.w('[HiveService] Cleared settings/preferences/cache');
+  }
+
+  Future<void> clearEverything() async {
+    _checkInitialized('clearEverything');
+    await Future.wait([
+      _watchlistBox.clear(),
+      _settingsBox.clear(),
+      _preferencesBox.clear(),
+      _cacheBox.clear(),
+    ]);
+    log.w('[HiveService] Cleared watchlist too');
+  }
+
+  Map<String, Object> get debugInfo => {
+        'initialized': _initialized,
+        'init_in_progress': _initFuture != null,
+        'watchlist': {
+          'name': _watchlistBoxName,
+          'open': _initialized ? _watchlistBox.isOpen : false,
+          'length': watchlistCount,
+        },
+        'settings': {
+          'name': _settingsBoxName,
+          'open': _initialized ? _settingsBox.isOpen : false,
+          'length': settingsCount,
+        },
+        'preferences': {
+          'name': _preferencesBoxName,
+          'open': _initialized ? _preferencesBox.isOpen : false,
+          'length': preferencesCount,
+        },
+        'cache': {
+          'name': _cacheBoxName,
+          'open': _initialized ? _cacheBox.isOpen : false,
+          'length': cacheCount,
+        },
+        'kwhale': kWhaleDebugInfo(),
+      };
+
+  Map<String, dynamic> getDataSummary() {
+    if (!_initialized) {
+      return {'error': 'not_initialized'};
+    }
+
+    return {
+      'watchlist': {
+        'total': watchlistCount,
+        'tickers': getWatchlist(),
+      },
+      'settings': {
+        'total': settingsCount,
+        'keys': _settingsBox.keys.toList(),
+      },
+      'preferences': {
+        'total': preferencesCount,
+        'keys': _preferencesBox.keys.toList(),
+      },
+      'cache': {
+        'total': cacheCount,
+        'keys_sample': _cacheBox.keys.take(5).toList(),
+      },
+      'pm_cache': getPmCacheStats(),
+      'kwhale': kWhaleDebugInfo(),
+      'timestamp': DateTime.now().toIso8601String(),
+    };
+  }
+
+  void logStatus() {
+    if (!_initialized) {
+      log.w('[HiveService] Not initialized');
+      return;
+    }
+
+    final pmStats = getPmCacheStats();
+
+    log.d('[HiveService] ===== Status =====');
+    log.d('  ⭐ Watchlist: $watchlistCount');
+    log.d('  ⚙️  Settings: $settingsCount');
+    log.d('  🎯 Preferences: $preferencesCount');
+    log.d('  💾 Cache: $cacheCount');
+    log.d(
+      '  🧩 PM Cache: total=${pmStats['total']} '
+      'fresh=${pmStats['fresh']} expired=${pmStats['expired']} '
+      'lastFetched=${pmStats['lastFetched']}',
+    );
+    log.d('  🐳 K-Whale: ${kWhaleDebugInfo()}');
+  }
+
+  void logBoxDetails() {
+    if (!_initialized) {
+      log.w('[HiveService] Cannot log box details - not initialized');
+      return;
+    }
+
+    log.d('[HiveService] Box Details:');
+    log.d('  Watchlist: ${getWatchlist()}');
+    log.d('  Settings keys: ${_settingsBox.keys.toList()}');
+    log.d('  Preferences keys: ${_preferencesBox.keys.toList()}');
+    log.d('  Cache keys sample: ${_cacheBox.keys.take(20).toList()}');
+
+    if (kwOpened) {
+      log.d(
+        '  KW persons:${_kwPersons!.length}, '
+        'filings:${_kwFilings!.length}, '
+        'assets:${_kwAssets!.length}',
+      );
+      log.d(
+        '  KW holdings:${_kwHoldings!.length}, '
+        'geo:${_kwGeo!.length}, '
+        'stats:${_kwStats!.length}, '
+        'indexes:${_kwIndexes!.length}, '
+        'rich:${_kwRichFilings?.length ?? 0}',
+      );
+    }
+  }
+
+  // ───────────────────────────────────────────────────────────
+  // 리소스 정리
+  // ───────────────────────────────────────────────────────────
+  Future<void> dispose() async {
+    if (!kDebugMode) {
+      log.d('[HiveService] Dispose skipped in production');
+      return;
+    }
+
+    if (!_initialized) {
+      log.d('[HiveService] Not initialized, skip dispose');
+      return;
+    }
+
+    try {
+      log.i('[HiveService] Dispose started');
+
+      // K-Whale 박스 닫기
+      if (kwOpened || _kwRichFilings?.isOpen == true) {
+        await closeKWhaleBoxes();
+      }
+
+      // 기본 박스 닫기
+      if (_watchlistBox.isOpen)   await _watchlistBox.close();
+      if (_settingsBox.isOpen)    await _settingsBox.close();
+      if (_preferencesBox.isOpen) await _preferencesBox.close();
+      if (_cacheBox.isOpen)       await _cacheBox.close();
+
+      await Hive.close();
+      log.i('[HiveService] ✅ All boxes closed');
+    } catch (e, st) {
+      log.e('[HiveService] ❌ Dispose failed', e, st);
+    } finally {
+      _initialized = false;
+      _initFuture = null;
+    }
+  }
+}

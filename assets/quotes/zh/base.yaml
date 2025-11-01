@@ -1,0 +1,451 @@
+version: 1
+pack_id: headerquotes_base_zh_cn
+locale: zh-cn
+quotes:
+  - { id: "stoic:consistency:consistency_beats", text: "持之以恒胜于一时兴起。", author: "", weight: 95, tags: [stoic, discipline] }
+  - { id: "ops:craft:slow_is_smooth", text: "慢即是稳，稳即是快。", author: "", weight: 93, tags: [ops, craft] }
+  - { id: "trade:discipline:edge_by_discipline", text: "优势由纪律铸就。", author: "", weight: 92, tags: [trade, discipline] }
+  - { id: "life:priority:buy_time_not_things", text: "购买时间，而非物品。", author: "", weight: 90, tags: [life, priority] }
+  - { id: "ops:planning:plans_vs_planning", text: "计划本身毫无用处，但规划的过程不可或缺。", author: "艾森豪威尔", weight: 90, tags: [ops, planning] }
+
+  - { id: "focus:essentialism:less_but_better", text: "少而精。", author: "", weight: 89, tags: [focus, essentialism] }
+  - { id: "trade:risk:risk_first", text: "风险第一，收益第二。", author: "", weight: 89, tags: [trade, risk] }
+  - { id: "mindset:process:process_over_outcome", text: "相信过程，而非结果。", author: "", weight: 88, tags: [mindset, process] }
+  - { id: "ops:iteration:iterate_small_fast", text: "小步、快速、频繁地迭代。", author: "", weight: 88, tags: [ops, iteration] }
+  - { id: "trade:plan:plan_the_trade", text: "计划你的交易，交易你的计划。", author: "", weight: 88, tags: [trade, planning] }
+
+  - { id: "discipline:rule:stick_to_rules", text: "遵守规则者胜。", author: "", weight: 87, tags: [discipline, rule] }
+  - { id: "ops:feedback:measure_to_improve", text: "可度量，方可改进。", author: "", weight: 87, tags: [ops, metrics] }
+  - { id: "psychology:emotion:control_emotion", text: "控制你的情绪，否则情绪将控制你。", author: "", weight: 87, tags: [psychology, emotion] }
+  - { id: "trade:risk:survive_first", text: "先生存，再求表现。", author: "", weight: 87, tags: [trade, risk] }
+  - { id: "learning:loop:learn_build_measure", text: "学习、构建、衡量。", author: "", weight: 86, tags: [learning, loop] }
+
+  - { id: "ops:simplicity:remove_then_add", text: "先做减法，再做加法。", author: "", weight: 86, tags: [ops, simplicity] }
+  - { id: "time:compounding:compounds_slowly_then_all_at_once", text: "复利效应，缓缓而来，瞬间而至。", author: "", weight: 86, tags: [time, compounding] }
+  - { id: "trade:execution:wait_for_setup", text: "等待你的交易时机。", author: "", weight: 86, tags: [trade, execution] }
+  - { id: "focus:attention:attention_is_scarce", text: "最稀缺的资源是注意力。", author: "", weight: 85, tags: [focus, attention] }
+  - { id: "ops:quality:quality_is_habit", text: "品质是一种行为习惯。", author: "", weight: 85, tags: [ops, quality] }
+
+  - { id: "trade:risk:small_loss_is_tuition", text: "小的亏损是学费。", author: "", weight: 85, tags: [trade, risk] }
+  - { id: "stoic:control:dichotomy_of_control", text: "放下你无法控制之事。", author: "", weight: 85, tags: [stoic, control] }
+  - { id: "ops:checklist:checklists_save_lives", text: "清单拯救生命。", author: "", weight: 85, tags: [ops, checklist] }
+  - { id: "trade:patience:patience_pays", text: "耐心不是成本，而是投资。", author: "", weight: 84, tags: [trade, patience] }
+  - { id: "psychology:fear:do_it_scared", text: "即使害怕也要行动。", author: "", weight: 84, tags: [psychology, courage] }
+
+  - { id: "ops:defaults:make_right_default", text: "设计正确的默认值。", author: "", weight: 84, tags: [ops, design] }
+  - { id: "learning:practice:reps_beats_talent", text: "重复胜过天赋。", author: "", weight: 84, tags: [learning, practice] }
+  - { id: "trade:edge:know_your_edge", text: "了解你的优势。", author: "", weight: 84, tags: [trade, edge] }
+  - { id: "ops:automation:automate_repetitive", text: "将重复的工作自动化。", author: "", weight: 84, tags: [ops, automation] }
+  - { id: "life:energy:protect_energy", text: "保护你的精力。", author: "", weight: 83, tags: [life, energy] }
+
+  - { id: "focus:priority:one_thing_at_a_time", text: "一次只做一件事。", author: "", weight: 83, tags: [focus, priority] }
+  - { id: "trade:risk:cut_loss_early", text: "尽早止损。", author: "", weight: 83, tags: [trade, risk] }
+  - { id: "ops:standards:raise_the_bar", text: "提高标准。", author: "", weight: 83, tags: [ops, standards] }
+  - { id: "stoic:present:live_here_now", text: "活在此时此地。", author: "", weight: 83, tags: [stoic, present] }
+  - { id: "mindset:growth:better_than_yesterday", text: "比昨天的自己更好。", author: "", weight: 82, tags: [mindset, growth] }
+
+  - { id: "ops:debugging:fix_root_cause", text: "修正根本原因，而非症状。", author: "", weight: 82, tags: [ops, debugging] }
+  - { id: "trade:practice:simulate_before_risk", text: "冒险前先模拟。", author: "", weight: 82, tags: [trade, practice] }
+  - { id: "life:decision:default_no", text: "默认的回答是‘不’。", author: "", weight: 82, tags: [life, decision] }
+  - { id: "ops:ops:make_it_repeatable", text: "建立可重复的系统。", author: "", weight: 82, tags: [ops, system] }
+  - { id: "trade:trend:ride_the_trend", text: "顺势而为，而非预测。", author: "", weight: 82, tags: [trade, trend] }
+
+  - { id: "focus:distraction:starve_distractions", text: "饿死分心，喂饱专注。", author: "", weight: 81, tags: [focus, distraction] }
+  - { id: "ops:docs:write_it_down", text: "写下来才能留下来。", author: "", weight: 81, tags: [ops, docs] }
+  - { id: "trade:review:keep_a_journal", text: "日志造就绩效。", author: "", weight: 81, tags: [trade, review] }
+  - { id: "life:habits:systems_not_goals", text: "系统优于目标。", author: "", weight: 81, tags: [life, habits] }
+  - { id: "psychology:stress:breathe_then_decide", text: "先深呼吸，再做决定。", author: "", weight: 81, tags: [psychology, stress] }
+
+  - { id: "ops:limits:respect_constraints", text: "尊重约束。", author: "", weight: 81, tags: [ops, constraints] }
+  - { id: "trade:position:position_size_is_edge", text: "仓位大小即是优势。", author: "", weight: 81, tags: [trade, sizing] }
+  - { id: "learning:meta:beginners_mind", text: "保持初学者心态。", author: "", weight: 80, tags: [learning, mindset] }
+  - { id: "ops:resilience:build_slack", text: "冗余创造弹性。", author: "", weight: 80, tags: [ops, resilience] }
+  - { id: "trade:patience:let_winners_run", text: "让盈利奔跑，让亏损停止。", author: "", weight: 80, tags: [trade, patience] }
+
+  - { id: "life:clarity:clarity_wins", text: "清晰者胜。", author: "", weight: 80, tags: [life, clarity] }
+  - { id: "ops:monitoring:trust_but_verify", text: "信任但要核实。", author: "", weight: 80, tags: [ops, monitoring] }
+  - { id: "trade:setup:only_trade_your_setup", text: "只交易你自己的策略。", author: "", weight: 80, tags: [trade, setup] }
+  - { id: "psychology:ego:kill_the_ego", text: "戒骄戒躁。", author: "", weight: 80, tags: [psychology, ego] }
+  - { id: "ops:ownership:own_the_outcome", text: "对结果负责。", author: "", weight: 80, tags: [ops, ownership] }
+
+  - { id: "trade:liquidity:respect_liquidity", text: "尊重流动性。", author: "", weight: 79, tags: [trade, liquidity] }
+  - { id: "focus:deepwork:protect_deep_work", text: "保护你的深度工作时间。", author: "", weight: 79, tags: [focus, deepwork] }
+  - { id: "ops:guardrails:add_guardrails", text: "护栏减少错误。", author: "", weight: 79, tags: [ops, safety] }
+  - { id: "trade:news:beware_headlines", text: "不要被头条新闻冲昏头脑。", author: "", weight: 79, tags: [trade, news] }
+  - { id: "life:longterm:play_long_games", text: "玩长久的游戏。", author: "", weight: 79, tags: [life, longterm] }
+
+  - { id: "ops:learning:postmortem_culture", text: "事后复盘塑造文化。", author: "", weight: 79, tags: [ops, learning] }
+  - { id: "trade:emotion:trade_without_euphoria", text: "交易时戒除狂喜。", author: "", weight: 79, tags: [trade, emotion] }
+  - { id: "stoic:memento:memento_mori", text: "记住你终将一死。", author: "", weight: 78, tags: [stoic, mortality] }
+  - { id: "ops:defaults:make_it_easy_to_do_right", text: "让做正确的事变得容易。", author: "", weight: 78, tags: [ops, defaults] }
+  - { id: "trade:review:review_is_alpha", text: "复盘创造超额收益。", author: "", weight: 78, tags: [trade, review] }
+
+  - { id: "life:identity:become_the_type", text: "成为做那件事的人。", author: "", weight: 78, tags: [life, identity] }
+  - { id: "ops:latency:reduce_latency", text: "减少延迟可提高质量。", author: "", weight: 78, tags: [ops, performance] }
+  - { id: "trade:setup:wait_for_high_quality", text: "只追求高质量的交易机会。", author: "", weight: 78, tags: [trade, setup] }
+  - { id: "psychology:anxiety:action_cures_anxiety", text: "行动治愈焦虑。", author: "", weight: 78, tags: [psychology, action] }
+  - { id: "ops:runbooks:runbook_before_panic", text: "惊慌失措前先看操作手册。", author: "", weight: 78, tags: [ops, runbook] }
+
+  - { id: "trade:risk:risk_is_the_price", text: "风险是价格，不是罚款。", author: "", weight: 77, tags: [trade, risk] }
+  - { id: "focus:batching:batch_the_noise", text: "批量处理噪音。", author: "", weight: 77, tags: [focus, batching] }
+  - { id: "ops:alarm:alerts_should_be_actionable", text: "警报应具有可操作性。", author: "", weight: 77, tags: [ops, monitoring] }
+  - { id: "trade:setup:avoid_mediocre_setups", text: "拒绝平庸的交易机会。", author: "", weight: 77, tags: [trade, setup] }
+  - { id: "life:standards:be_hard_to_knock_off_course", text: "拥有难以动摇的标准。", author: "", weight: 77, tags: [life, standards] }
+
+  - { id: "ops:latency:fast_is_a_feature", text: "速度也是一种功能。", author: "", weight: 77, tags: [ops, performance] }
+  - { id: "trade:macro:respect_regime_change", text: "尊重宏观环境的变化。", author: "", weight: 77, tags: [trade, macro] }
+  - { id: "learning:review:write_to_understand", text: "为理解而写作。", author: "", weight: 76, tags: [learning, writing] }
+  - { id: "ops:techdebt:pay_interest_before_principal", text: "先偿还技术债务的利息。", author: "", weight: 76, tags: [ops, techdebt] }
+  - { id: "trade:execution:never_chase", text: "切勿追高。", author: "", weight: 76, tags: [trade, execution] }
+
+  - { id: "life:energy:rest_is_part_of_work", text: "休息也是工作的一部分。", author: "", weight: 76, tags: [life, energy] }
+  - { id: "ops:infra:two_is_one", text: "二是一，一则无。", author: "", weight: 76, tags: [ops, reliability] }
+  - { id: "trade:risk:respect_volatility", text: "尊重波动性。", author: "", weight: 76, tags: [trade, volatility] }
+  - { id: "psychology:focus:where_attention_goes", text: "注意力在哪，生活就在哪。", author: "", weight: 76, tags: [psychology, focus] }
+  - { id: "ops:testing:prove_it_with_tests", text: "用测试来证明。", author: "", weight: 76, tags: [ops, testing] }
+
+  - { id: "trade:review:one_change_each_cycle", text: "一次只改变一件事。", author: "", weight: 75, tags: [trade, review] }
+  - { id: "life:priority:urgency_isnt_importance", text: "紧急不等于重要。", author: "", weight: 75, tags: [life, priority] }
+  - { id: "ops:ops:embrace_postmortems", text: "拥抱不指责的事后复盘。", author: "", weight: 75, tags: [ops, learning] }
+  - { id: "trade:setup:if_in_doubt_sit_out", text: "如有疑问，保持观望。", author: "", weight: 75, tags: [trade, discipline] }
+  - { id: "stoic:temperance:discipline_is_freedom", text: "纪律即是自由。", author: "", weight: 75, tags: [stoic, discipline] }
+
+  - { id: "ops:docs:docs_are_interface", text: "文档也是一个接口。", author: "", weight: 75, tags: [ops, docs] }
+  - { id: "trade:risk:accept_randomness", text: "接受随机性。", author: "", weight: 75, tags: [trade, risk] }
+  - { id: "learning:meta:teach_to_learn", text: "教学相长。", author: "", weight: 75, tags: [learning, meta] }
+  - { id: "ops:ops:small_batch_changes", text: "小批量进行更改。", author: "", weight: 75, tags: [ops, iteration] }
+  - { id: "trade:review:tag_your_trades", text: "给你的交易打上标签。", author: "", weight: 75, tags: [trade, review] }
+
+  - { id: "life:clarity:define_done", text: "首先定义“完成”。", author: "", weight: 74, tags: [life, clarity] }
+  - { id: "ops:release:feature_flags", text: "用功能开关逐步部署。", author: "", weight: 74, tags: [ops, release] }
+  - { id: "trade:liquidity:avoid_illiquid", text: "非流动性即是风险。", author: "", weight: 74, tags: [trade, liquidity] }
+  - { id: "psychology:loss:losses_hurt_double", text: "亏损的痛苦是收益的两倍。", author: "", weight: 74, tags: [psychology, bias] }
+  - { id: "ops:priority:prioritize_by_leverage", text: "按杠杆效应排定优先级。", author: "", weight: 74, tags: [ops, priority] }
+
+  - { id: "trade:edge:edge_is_specific", text: "优势必须是具体的。", author: "", weight: 74, tags: [trade, edge] }
+  - { id: "learning:deliberate:deliberate_practice", text: "刻意练习是成长的关键。", author: "", weight: 74, tags: [learning, practice] }
+  - { id: "ops:run:if_it_hurts_do_it_more", text: "如果觉得痛，就更频繁地去做（以实现自动化/改进）。", author: "", weight: 74, tags: [ops, ci] }
+  - { id: "trade:trend:trend_is_friend", text: "趋势是你的朋友。", author: "", weight: 74, tags: [trade, trend] }
+  - { id: "life:longterm:direction_over_speed", text: "方向比速度更重要。", author: "", weight: 74, tags: [life, longterm] }
+
+  - { id: "ops:latency:optimize_critical_path", text: "优化关键路径。", author: "", weight: 73, tags: [ops, performance] }
+  - { id: "trade:risk:exposure_is_choice", text: "风险敞口是一种选择。", author: "", weight: 73, tags: [trade, risk] }
+  - { id: "psychology:fear:anticipate_regret", text: "预想遗憾。", author: "", weight: 73, tags: [psychology, decision] }
+  - { id: "ops:ops:break_large_into_small", text: "化整为零，事半功倍。", author: "", weight: 73, tags: [ops, decomposition] }
+  - { id: "trade:execution:only_clear_signals", text: "只在信号明确时行动。", author: "", weight: 73, tags: [trade, execution] }
+
+  - { id: "life:habits:tiny_gains_daily", text: "每天进步1%。", author: "", weight: 73, tags: [life, habits] }
+  - { id: "ops:reliability:mttr_over_mtbf", text: "快速恢复比减少故障更重要。", author: "", weight: 73, tags: [ops, reliability] }
+  - { id: "trade:review:mark_mistakes", text: "标记你的错误。", author: "", weight: 73, tags: [trade, review] }
+  - { id: "learning:notes:build_personal_wiki", text: "建立个人知识库。", author: "", weight: 73, tags: [learning, notes] }
+  - { id: "ops:ops:delete_is_feature", text: "删除功能保证质量。", author: "", weight: 73, tags: [ops, quality] }
+
+  - { id: "trade:risk:never_avg_down_mindlessly", text: "禁止盲目摊低成本。", author: "", weight: 72, tags: [trade, risk] }
+  - { id: "focus:context:switching_is_tax", text: "上下文切换是一种税。", author: "", weight: 72, tags: [focus, context] }
+  - { id: "ops:ops:prefer_plain_over_clever", text: "简约胜于巧妙。", author: "", weight: 72, tags: [ops, simplicity] }
+  - { id: "trade:stats:sample_size_matters", text: "样本数量决定可信度。", author: "", weight: 72, tags: [trade, stats] }
+  - { id: "life:priority:calendar_is_truth", text: "日程表反映了真实的优先级。", author: "", weight: 72, tags: [life, priority] }
+
+  - { id: "ops:security:default_deny", text: "安全默认拒绝。", author: "", weight: 72, tags: [ops, security] }
+  - { id: "trade:psychology:trade_less_better", text: "交易更少，但更好。", author: "", weight: 72, tags: [trade, psychology] }
+  - { id: "stoic:virtue:act_right_now", text: "知其然，则行之。", author: "", weight: 72, tags: [stoic, action] }
+  - { id: "ops:review:blameless_culture", text: "不指责的文化促进改进。", author: "", weight: 72, tags: [ops, culture] }
+  - { id: "learning:curiosity:stay_curious", text: "保持好奇心。", author: "", weight: 72, tags: [learning, curiosity] }
+
+  - { id: "trade:risk:respect_gap_risk", text: "别忘了跳空风险。", author: "", weight: 71, tags: [trade, risk] }
+  - { id: "ops:tooling:tools_shape_behavior", text: "工具塑造行为。", author: "", weight: 71, tags: [ops, tooling] }
+  - { id: "life:identity:vote_for_future_self", text: "为你未来的自己投一票。", author: "", weight: 71, tags: [life, identity] }
+  - { id: "trade:macro:dont_fight_fed", text: "不要与美联储作对。", author: "", weight: 71, tags: [trade, macro] }
+  - { id: "ops:ops:sla_over_promises", text: "遵守服务等级协议，而非承诺。", author: "", weight: 71, tags: [ops, reliability] }
+
+  - { id: "psychology:mind:you_are_what_you_repeat", text: "重复造就了你。", author: "", weight: 71, tags: [psychology, habits] }
+  - { id: "trade:edge:build_with_data", text: "用数据构建你的优势。", author: "", weight: 71, tags: [trade, data] }
+  - { id: "ops:incident:practice_on_calm", text: "在平静时期进行演练。", author: "", weight: 71, tags: [ops, incident] }
+  - { id: "life:clarity:write_thinking", text: "写作即是思考。", author: "", weight: 71, tags: [life, clarity] }
+  - { id: "trade:patience:cash_is_position", text: "现金也是一种仓位。", author: "", weight: 71, tags: [trade, patience] }
+  
+  - { id: "stoic:amor_fati:love_your_fate", text: "爱你的命运（Amor Fati）。", author: "尼采", weight: 70, tags: [stoic, mindset] }
+  - { id: "ops:observability:see_the_system", text: "让系统内部可被观察。", author: "", weight: 70, tags: [ops, observability] }
+  - { id: "trade:conviction:size_your_conviction", text: "按你的信念下注。", author: "", weight: 70, tags: [trade, sizing] }
+  - { id: "life:simplicity:simple_is_not_easy", text: "简单并不容易。", author: "", weight: 70, tags: [life, simplicity] }
+  - { id: "psychology:bias:beware_confirmation_bias", text: "警惕确认偏误。", author: "", weight: 70, tags: [psychology, bias] }
+
+  - { id: "learning:feedback:seek_brutal_feedback", text: "寻求残酷的反馈。", author: "", weight: 70, tags: [learning, feedback] }
+  - { id: "ops:scaling:scale_horizontally", text: "水平扩展，而非垂直扩展。", author: "", weight: 70, tags: [ops, scaling] }
+  - { id: "trade:market:market_is_always_right", text: "市场永远是对的。", author: "", weight: 70, tags: [trade, mindset] }
+  - { id: "focus:boredom:embrace_boredom", text: "拥抱无聊以求深入。", author: "", weight: 69, tags: [focus, deepwork] }
+  - { id: "life:routine:rituals_create_rhythm", text: "仪式创造节奏。", author: "", weight: 69, tags: [life, habits] }
+
+  - { id: "ops:dependency:minimize_dependencies", text: "最小化依赖关系。", author: "", weight: 69, tags: [ops, design] }
+  - { id: "trade:uncorrelated:find_uncorrelated_bets", text: "寻找不相关的赌注。", author: "", weight: 69, tags: [trade, risk] }
+  - { id: "mindset:antifragile:seek_stressors", text: "寻找压力源（反脆弱）。", author: "纳西姆·塔勒布", weight: 69, tags: [mindset, antifragile] }
+  - { id: "psychology:envy:envy_is_destructive", text: "嫉妒具有破坏性。", author: "", weight: 68, tags: [psychology, emotion] }
+  - { id: "ops:api:api_is_a_promise", text: "API 是一种承诺。", author: "", weight: 68, tags: [ops, api] }
+
+  - { id: "trade:narrative:trade_reality_not_narrative", text: "交易现实，而非叙事。", author: "", weight: 68, tags: [trade, psychology] }
+  - { id: "learning:first_principles:reason_from_first_principles", text: "从第一原理进行推理。", author: "亚里士多德", weight: 68, tags: [learning, thinking] }
+  - { id: "life:health:health_is_wealth", text: "健康即是财富。", author: "", weight: 68, tags: [life, health] }
+  - { id: "stoic:premeditatio:premeditatio_malorum", text: "预先思考最坏的情况。", author: "", weight: 67, tags: [stoic, preparation] }
+  - { id: "ops:immutable:prefer_immutable", text: "偏好不可变性。", author: "", weight: 67, tags: [ops, design] }
+
+  - { id: "trade:asymmetry:seek_asymmetric_bets", text: "寻求不对称的机会。", author: "", weight: 67, tags: [trade, risk] }
+  - { id: "focus:signal:separate_signal_from_noise", text: "从噪音中分离信号。", author: "", weight: 67, tags: [focus, clarity] }
+  - { id: "mindset:humility:strong_opinions_weakly_held", text: "观点强烈，但保持开放。", author: "", weight: 67, tags: [mindset, humility] }
+  - { id: "ops:maintenance:maintenance_is_part_of_dev", text: "维护也是开发的一部分。", author: "", weight: 66, tags: [ops, maintenance] }
+  - { id: "trade:overconfidence:confidence_kills", text: "过度自信是致命的。", author: "", weight: 66, tags: [trade, psychology] }
+
+  - { id: "life:leverage:build_leverage", text: "建立杠杆。", author: "", weight: 66, tags: [life, strategy] }
+  - { id: "psychology:incentives:show_me_the_incentive", text: "给我看激励，我就能预测结果。", author: "查理·芒格", weight: 66, tags: [psychology, incentives] }
+  - { id: "learning:unlearning:unlearn_to_relearn", text: "忘却是为了重新学习。", author: "", weight: 66, tags: [learning, mindset] }
+  - { id: "ops:config:config_as_code", text: "像管理代码一样管理配置。", author: "", weight: 65, tags: [ops, iac] }
+  - { id: "trade:timeframe:know_your_timeframe", text: "了解你的时间框架。", author: "", weight: 65, tags: [trade, setup] }
+
+  - { id: "stoic:sympatheia:we_are_all_connected", text: "万物相连（Sympatheia）。", author: "", weight: 65, tags: [stoic, perspective] }
+  - { id: "life:luck:prepare_for_luck", text: "为运气做好准备。", author: "", weight: 65, tags: [life, luck] }
+  - { id: "focus:procrastination:eat_the_frog", text: "先吃掉那只青蛙。", author: "马克·吐温", weight: 65, tags: [focus, productivity] }
+  - { id: "ops:testing:test_in_production", text: "在生产环境中测试（小心地）。", author: "", weight: 64, tags: [ops, testing] }
+  - { id: "trade:catalyst:where_is_the_catalyst", text: "催化剂是什么？", author: "", weight: 64, tags: [trade, analysis] }
+
+  - { id: "mindset:second_order:think_second_order", text: "思考二阶、三阶后果。", author: "", weight: 64, tags: [mindset, thinking] }
+  - { id: "psychology:scarcity:scarcity_creates_value", text: "稀缺创造价值。", author: "", weight: 64, tags: [psychology, value] }
+  - { id: "learning:mental_models:collect_mental_models", text: "收集心智模型。", author: "", weight: 64, tags: [learning, thinking] }
+  - { id: "ops:chaos:embrace_chaos_engineering", text: "拥抱混沌工程。", author: "", weight: 63, tags: [ops, resilience] }
+  - { id: "trade:drawdown:survive_the_drawdown", text: "挺过资金回撤。", author: "", weight: 63, tags: [trade, risk] }
+
+  - { id: "life:circle:control_your_circle", text: "谨慎选择你的圈子。", author: "", weight: 63, tags: [life, relationships] }
+  - { id: "focus:shutdown:create_a_shutdown_ritual", text: "建立收尾仪式。", author: "", weight: 63, tags: [focus, productivity] }
+  - { id: "stoic:obstacle:the_obstacle_is_the_way", text: "障碍即是道路。", author: "马可·奥勒留", weight: 63, tags: [stoic, perspective] }
+  - { id: "ops:simplicity:boring_tech_is_good", text: "枯燥的技术才是好技术。", author: "", weight: 62, tags: [ops, simplicity] }
+  - { id: "trade:timing:being_early_is_being_wrong", text: "太早等于错误。", author: "", weight: 62, tags: [trade, timing] }
+
+  - { id: "psychology:social_proof:beware_the_herd", text: "警惕从众心理。", author: "", weight: 62, tags: [psychology, bias] }
+  - { id: "learning:spacing:space_out_learning", text: "间隔学习。", author: "", weight: 62, tags: [learning, technique] }
+  - { id: "life:generosity:give_without_expecting", text: "施予，不求回报。", author: "", weight: 62, tags: [life, generosity] }
+  - { id: "ops:cost:know_your_unit_cost", text: "了解你的单位成本。", author: "", weight: 61, tags: [ops, cost] }
+  - { id: "trade:correlation:correlation_is_not_causation", text: "相关性不等于因果关系。", author: "", weight: 61, tags: [trade, analysis] }
+
+  - { id: "focus:single_tasking:do_one_thing_well", text: "做好一件事。", author: "", weight: 61, tags: [focus, single-tasking] }
+  - { id: "mindset:inversion:invert_always_invert", text: "反向思考，永远反向思考。", author: "卡尔·雅可比", weight: 61, tags: [mindset, thinking] }
+  - { id: "stoic:journaling:write_to_yourself", text: "为自己写作。", author: "", weight: 61, tags: [stoic, practice] }
+  - { id: "ops:rollback:make_rollback_easy", text: "让回滚变得容易。", author: "", weight: 60, tags: [ops, release] }
+  - { id: "trade:convexity:seek_convexity", text: "追求凸性。", author: "", weight: 60, tags: [trade, risk] }
+
+  - { id: "life:gratitude:practice_gratitude", text: "练习感恩。", author: "", weight: 60, tags: [life, gratitude] }
+  - { id: "psychology:framing:how_you_frame_matters", text: "你如何框架问题很重要。", author: "", weight: 60, tags: [psychology, framing] }
+  - { id: "learning:retrieval:practice_retrieval", text: "练习提取记忆。", author: "", weight: 60, tags: [learning, technique] }
+  - { id: "ops:toil:eliminate_toil", text: "消除琐碎工作（Toil）。", author: "", weight: 59, tags: [ops, sre] }
+  - { id: "trade:mean_reversion:markets_revert_to_mean", text: "市场会回归均值。", author: "", weight: 59, tags: [trade, concept] }
+
+  - { id: "focus:environment:design_your_environment", text: "设计你的专注环境。", author: "", weight: 59, tags: [focus, environment] }
+  - { id: "life:walking:solve_it_by_walking", text: "通过散步解决问题。", author: "", weight: 59, tags: [life, health] }
+  - { id: "mindset:non_linear:think_non_linearly", text: "世界是非线性运作的。", author: "", weight: 59, tags: [mindset, thinking] }
+  - { id: "ops:canary:release_with_canaries", text: "使用金丝雀发布。", author: "", weight: 58, tags: [ops, release] }
+  - { id: "trade:alpha:protect_your_alpha", text: "保护你的超额收益。", author: "", weight: 58, tags: [trade, edge] }
+
+  - { id: "stoic:inner_citadel:build_your_inner_citadel", text: "建立你内心的堡垒。", author: "", weight: 58, tags: [stoic, resilience] }
+  - { id: "psychology:reciprocity:give_first", text: "先付出（互惠原则）。", author: "", weight: 58, tags: [psychology, influence] }
+  - { id: "learning:feynman:explain_it_simply", text: "像对孩子解释一样简单。", author: "理查德·费曼", weight: 58, tags: [learning, technique] }
+  - { id: "ops:metrics:choose_metrics_that_matter", text: "只选择重要的指标。", author: "", weight: 57, tags: [ops, metrics] }
+  - { id: "trade:black_swan:prepare_for_the_black_swan", text: "为黑天鹅事件做好准备。", author: "纳西姆·塔勒布", weight: 57, tags: [trade, risk] }
+
+  - { id: "life:stillness:stillness_is_the_key", text: "宁静是关键。", author: "瑞安·霍利迪", weight: 57, tags: [life, stillness] }
+  - { id: "focus:timeboxing:box_your_time", text: "框住你的时间（时间盒）。", author: "", weight: 57, tags: [focus, productivity] }
+  - { id: "mindset:compounding_knowledge:knowledge_compounds", text: "知识会复利增长。", author: "", weight: 57, tags: [mindset, learning] }
+  - { id: "ops:incident_commander:clear_chain_of_command", text: "建立清晰的指挥链。", author: "", weight: 56, tags: [ops, incident] }
+  - { id: "trade:regret:minimize_regret", text: "做出让遗憾最小化的决定。", author: "杰夫·贝索斯", weight: 56, tags: [trade, decision] }
+
+  - { id: "psychology:commitment:be_consistent", text: "保持一致（承诺一致原则）。", author: "", weight: 56, tags: [psychology, influence] }
+  - { id: "learning:interleaving:mix_your_practice", text: "混合你的练习主题。", author: "", weight: 56, tags: [learning, technique] }
+  - { id: "life:journal:journal_to_clarify", text: "写日志以求清晰。", author: "", weight: 56, tags: [life, clarity] }
+  - { id: "ops:dry_run:do_a_dry_run", text: "务必进行演练。", author: "", weight: 55, tags: [ops, preparation] }
+  - { id: "trade:skew:positive_skew_is_your_friend", text: "正偏态是你的朋友。", author: "", weight: 55, tags: [trade, risk] }
+
+  - { id: "stoic:indifference:practice_indifference_to_what_you_cant_control", text: "对无法控制的事练习漠然。", author: "", weight: 55, tags: [stoic, control] }
+  - { id: "focus:maker_vs_manager:know_your_schedule", text: "区分创造者和管理者的时间表。", author: "保罗·格雷厄姆", weight: 55, tags: [focus, schedule] }
+  - { id: "mindset:via_negativa:win_by_avoiding_stupidity", text: "通过避免愚蠢来获胜。", author: "查理·芒格", weight: 55, tags: [mindset, strategy] }
+  - { id: "ops:error_budgets:use_error_budgets", text: "明智地使用错误预算。", author: "", weight: 54, tags: [ops, sre] }
+  - { id: "trade:diversification:diversification_is_not_a_panacea", text: "分散投资并非万灵丹。", author: "", weight: 54, tags: [trade, risk] }
+
+  - { id: "life:reading:read_what_you_love", text: "读你所爱，你就会持续阅读。", author: "", weight: 54, tags: [life, reading] }
+  - { id: "psychology:dunning_kruger:beware_the_peak_of_mount_stupid", text: "警惕“愚昧之巅”。", author: "", weight: 54, tags: [psychology, bias] }
+  - { id: "learning:elaboration:connect_new_ideas_to_old_ones", text: "将新想法与旧知识联系起来。", author: "", weight: 54, tags: [learning, technique] }
+  
+  - { id: "mindset:systems:goodharts_law", text: "当指标变成目标时，它就不再是个好指标。", author: "古德哈特定律", weight: 53, tags: [mindset, metrics] }
+  - { id: "ops:idempotency:design_for_idempotency", text: "将操作设计为幂等的。", author: "", weight: 53, tags: [ops, design] }
+  - { id: "trade:irrationality:market_can_stay_irrational", text: "市场保持非理性的时间可能比你保持偿付能力的时间更长。", author: "凯恩斯", weight: 53, tags: [trade, psychology] }
+  - { id: "life:hell:definition_of_hell", text: "地狱的定义：遇见那个你本可以成为的人。", author: "", weight: 53, tags: [life, reflection] }
+  - { id: "focus:parkinsons_law:work_expands", text: "工作会扩展以填满可用的时间。", author: "帕金森定律", weight: 53, tags: [focus, productivity] }
+  
+  - { id: "psychology:hanlons_razor:hanlons_razor", text: "能以愚蠢解释的事，就不要归咎于恶意。", author: "汉隆的剃刀", weight: 52, tags: [psychology, bias] }
+  - { id: "ops:conways_law:conways_law", text: "组织设计的系统会反映其沟通结构。", author: "康威定律", weight: 52, tags: [ops, design] }
+  - { id: "learning:doing:learn_by_doing", text: "做中学是最好的学习方式。", author: "", weight: 52, tags: [learning, practice] }
+  - { id: "trade:structure:know_market_structure", text: "了解市场结构。", author: "", weight: 52, tags: [trade, analysis] }
+  - { id: "stoic:virtue:virtue_is_the_sole_good", text: "美德是唯一的善。", author: "", weight: 52, tags: [stoic, virtue] }
+
+  - { id: "life:stupid_prizes:play_stupid_games", text: "玩愚蠢的游戏，赢愚蠢的奖品。", author: "", weight: 51, tags: [life, consequences] }
+  - { id: "ops:sre:defend_your_slos", text: "定义并捍卫你的 SLO（服务等级目标）。", author: "", weight: 51, tags: [ops, sre] }
+  - { id: "focus:decision:if_not_hell_yes", text: "如果不是“绝对肯定”，那就是“不”。", author: "", weight: 51, tags: [focus, decision] }
+  - { id: "trade:kelly:bet_size_matters", text: "赌注大小决定回报。", author: "", weight: 51, tags: [trade, sizing] }
+  - { id: "psychology:locus_of_control:internal_locus", text: "专注于你的内在控制点。", author: "", weight: 51, tags: [psychology, control] }
+
+  - { id: "learning:artist:steal_like_an_artist", text: "像艺术家一样偷窃。", author: "", weight: 50, tags: [learning, creativity] }
+  - { id: "stoic:perspective:view_from_above", text: "采取俯视的角度。", author: "", weight: 50, tags: [stoic, perspective] }
+  - { id: "ops:single_source:single_source_of_truth", text: "维持单一事实来源（SSOT）。", author: "", weight: 50, tags: [ops, data] }
+  - { id: "trade:variance:embrace_variance", text: "接受短期波动。", author: "", weight: 50, tags: [trade, mindset] }
+  - { id: "life:comparison:comparison_is_thief_of_joy", text: "比较是快乐的小偷。", author: "", weight: 50, tags: [life, mindset] }
+
+  - { id: "mindset:first_conclusion:beware_first_conclusion", text: "警惕第一个结论。", author: "", weight: 49, tags: [mindset, thinking] }
+  - { id: "ops:staging:staging_should_mirror_prod", text: "测试环境应反映生产环境。", author: "", weight: 49, tags: [ops, testing] }
+  - { id: "trade:concentration:diversification_is_for_the_ignorant", text: "分散投资是为无知者准备的。", author: "沃伦·巴菲特", weight: 49, tags: [trade, concentration] }
+  - { id: "psychology:pig:dont_wrestle_with_a_pig", text: "不要和猪摔跤，你们俩都会弄脏。", author: "", weight: 49, tags: [psychology, conflict] }
+  - { id: "focus:flow:optimize_for_flow_state", text: "为心流状态进行优化。", author: "", weight: 49, tags: [focus, flow] }
+
+  - { id: "learning:explain:if_you_cant_explain_it", text: "如果你不能简单解释，表示你还不够理解。", author: "爱因斯坦", weight: 48, tags: [learning, understanding] }
+  - { id: "ops:secrets:manage_secrets_securely", text: "安全地管理密钥。", author: "", weight: 48, tags: [ops, security] }
+  - { id: "trade:exit:know_your_exit_before_entry", text: "进场前先知道如何出场。", author: "", weight: 48, tags: [trade, planning] }
+  - { id: "life:busy:being_busy_is_a_form_of_laziness", text: "忙碌是一种形式的懒惰。", author: "蒂莫西·费里斯", weight: 48, tags: [life, productivity] }
+  - { id: "stoic:preparedness:hope_for_the_best_prepare_for_the_worst", text: "抱最好的希望，做最坏的打算。", author: "", weight: 48, tags: [stoic, preparation] }
+
+  - { id: "mindset:chestertons_fence:chestertons_fence", text: "拆掉篱笆前，先了解它为何存在。", author: "切斯特顿的篱笆", weight: 47, tags: [mindset, thinking] }
+  - { id: "ops:readability:optimize_for_the_reader", text: "为读者优化代码，而非作者。", author: "", weight: 47, tags: [ops, code] }
+  - { id: "trade:noise:ignore_the_noise", text: "忽略市场噪音。", author: "", weight: 47, tags: [trade, focus] }
+  - { id: "psychology:story:people_think_in_stories", text: "人们用故事思考。", author: "", weight: 47, tags: [psychology, narrative] }
+  - { id: "focus:pomodoro:work_in_sprints", text: "像短跑选手一样工作，然后休息。", author: "", weight: 47, tags: [focus, pomodoro] }
+
+  - { id: "learning:circle_of_competence:know_your_circle", text: "了解你的能力圈。", author: "沃伦·巴菲特", weight: 46, tags: [learning, self-awareness] }
+  - { id: "ops:fail_fast:fail_fast_and_small", text: "快速失败，小范围失败。", author: "", weight: 46, tags: [ops, iteration] }
+  - { id: "trade:price_action:price_is_truth", text: "价格是唯一的真相。", author: "", weight: 46, tags: [trade, analysis] }
+  - { id: "life:kindness:be_kinder_than_necessary", text: "比必要的更善良。", author: "", weight: 46, tags: [life, kindness] }
+  - { id: "stoic:logos:live_according_to_nature", text: "顺应自然（理性）而活。", author: "", weight: 46, tags: [stoic, logos] }
+
+  - { id: "mindset:galls_law:galls_law", text: "一个能运作的复杂系统，是从一个能运作的简单系统演化而来的。", author: "盖尔定律", weight: 45, tags: [mindset, systems] }
+  - { id: "ops:deployment:automate_your_deployments", text: "自动化你的部署。", author: "", weight: 45, tags: [ops, ci] }
+  - { id: "trade:opportunity_cost:what_is_the_opportunity_cost", text: "机会成本是多少？", author: "", weight: 45, tags: [trade, decision] }
+  - { id: "psychology:survivorship_bias:beware_survivorship_bias", text: "警惕幸存者偏误。", author: "", weight: 45, tags: [psychology, bias] }
+  - { id: "focus:notifications:turn_off_notifications", text: "关掉通知，世界会等你。", author: "", weight: 45, tags: [focus, distraction] }
+
+  - { id: "learning:spaced_repetition:repeat_to_remember", text: "间隔重复以记忆。", author: "", weight: 44, tags: [learning, technique] }
+  - { id: "ops:backup:backups_are_worthless_restores_are_priceless", text: "备份毫无价值，恢复才是无价之宝。", author: "", weight: 44, tags: [ops, reliability] }
+  - { id: "trade:conviction:bet_when_you_have_the_odds", text: "只在胜算在你这边时下注。", author: "", weight: 44, tags: [trade, conviction] }
+  - { id: "life:integrity:integrity_is_what_you_do_when_no_one_is_watching", text: "正直是无人看管时你的所作所为。", author: "", weight: 44, tags: [life, integrity] }
+  - { id: "stoic:impermanence:this_too_shall_pass", text: "这一切也将过去。", author: "", weight: 44, tags: [stoic, impermanence] }
+  
+  - { id: "mindset:erlang:write_code_that_copes_with_failure", text: "编写能应对失败的代码。", author: "乔·阿姆斯特朗", weight: 43, tags: [mindset, resilience] }
+  - { id: "ops:logging:log_what_matters", text: "记录重要的事（重质不重量）。", author: "", weight: 43, tags: [ops, observability] }
+  - { id: "trade:reversion:extremes_revert", text: "所有极端都会回归均值。", author: "", weight: 43, tags: [trade, concept] }
+  - { id: "psychology:authority_bias:question_authority", text: "质疑权威。", author: "", weight: 43, tags: [psychology, bias] }
+  - { id: "focus:eisenhower:do_what_is_important_not_urgent", text: "做重要的事，而非紧急的事。", author: "艾森豪威尔", weight: 43, tags: [focus, priority] }
+
+  - { id: "learning:occam:occam_s_razor", text: "最简单的解释往往是最好的。", author: "奥卡姆剃刀", weight: 42, tags: [learning, thinking] }
+  - { id: "ops:dependencies:vendor_your_dependencies", text: "将你的依赖项内部化（Vendor）。", author: "", weight: 42, tags: [ops, dependency] }
+  - { id: "trade:volatility:volatility_is_not_risk", text: "波动性不等于风险。", author: "沃伦·巴菲特", weight: 42, tags: [trade, volatility] }
+  - { id: "life:talent_stack:develop_a_talent_stack", text: "一堆好的技能胜过一项卓越的技能。", author: "斯科特·亚当斯", weight: 42, tags: [life, skill] }
+  - { id: "stoic:choice:you_always_have_a_choice", text: "你无法选择处境，但可以选择你的回应。", author: "", weight: 42, tags: [stoic, control] }
+
+  - { id: "mindset:luck:luck_is_where_preparation_meets_opportunity", text: "运气是准备遇上机会的地方。", author: "塞内卡", weight: 41, tags: [mindset, luck] }
+  - { id: "ops:capacity:plan_for_capacity", text: "规划容量并测试其极限。", author: "", weight: 41, tags: [ops, scaling] }
+  - { id: "trade:pnl:ignore_daily_pnl", text: "忽略每日损益。", author: "", weight: 41, tags: [trade, psychology] }
+  - { id: "psychology:availability_heuristic:beware_what_comes_to_mind_easily", text: "警惕容易想到的事。", author: "", weight: 41, tags: [psychology, bias] }
+  - { id: "focus:willpower:willpower_is_finite", text: "意志力有限，依靠系统。", author: "", weight: 41, tags: [focus, habits] }
+
+  - { id: "learning:rubber_duck:explain_it_to_the_duck", text: "向橡皮鸭解释。", author: "", weight: 40, tags: [learning, debugging] }
+  - { id: "ops:ci:continuous_integration", text: "频繁集成，频繁测试。", author: "", weight: 40, tags: [ops, ci] }
+  - { id: "trade:blackbox:dont_trade_a_black_box", text: "不要交易你不懂的黑盒子。", author: "", weight: 40, tags: [trade, edge] }
+  - { id: "life:agency:you_are_the_agent", text: "你是行动者，而非观察者。", author: "", weight: 40, tags: [life, agency] }
+  - { id: "stoic:action:waste_no_more_time_arguing", text: "不要再浪费时间争论一个好人应该是什么样子，成为那样的人。", author: "马可·奥勒留", weight: 40, tags: [stoic, action] }
+
+  - { id: "mindset:skin_in_the_game:skin_in_the_game", text: "没有承担后果的意见是噪音。", author: "纳西姆·塔勒布", weight: 39, tags: [mindset, risk] }
+  - { id: "ops:mttr:optimize_for_mttr", text: "优化恢复时间（MTTR），而非故障间隔时间（MTBF）。", author: "", weight: 39, tags: [ops, reliability] }
+  - { id: "trade:risk_reward:asymmetric_risk_reward", text: "寻找高回报、低风险的地方。", author: "", weight: 39, tags: [trade, risk] }
+  - { id: "psychology:liking_bias:beware_the_liking_bias", text: "不要盲目相信你喜欢的人。", author: "", weight: 39, tags: [psychology, bias] }
+  - { id: "focus:space:your_desk_is_your_cockpit", text: "你的书桌就是你的驾驶舱，保持整洁。", author: "", weight: 39, tags: [focus, environment] }
+
+  - { id: "learning:reading:read_to_lead", text: "没有不阅读的领导者。", author: "", weight: 38, tags: [learning, reading] }
+  - { id: "ops:reproducibility:make_it_reproducible", text: "让所有结果都可重现。", author: "", weight: 38, tags: [ops, debugging] }
+  - { id: "trade:catalyst:identify_the_catalyst", text: "找出推动变革的催化剂。", author: "", weight: 38, tags: [trade, analysis] }
+  - { id: "life:compounding_relationships:relationships_compound", text: "好的关系会复利增长。", author: "", weight: 38, tags: [life, relationships] }
+  - { id: "stoic:judgement:it_is_not_things_that_upset_us", text: "困扰我们的不是事件本身，而是我们对事件的判断。", author: "爱比克泰德", weight: 38, tags: [stoic, judgement] }
+
+  - { id: "mindset:specificity:be_brutally_specific", text: "极度具体。", author: "", weight: 37, tags: [mindset, clarity] }
+  - { id: "ops:testing_pyramid:respect_the_testing_pyramid", text: "尊重测试金字塔。", author: "", weight: 37, tags: [ops, testing] }
+  - { id: "trade:portfolio:your_portfolio_is_one_position", text: "你的整个投资组合就是一个仓位。", author: "", weight: 37, tags: [trade, portfolio] }
+  - { id: "psychology:hindsight_bias:beware_hindsight_bias", text: "警惕后见之明偏误（“我早就知道了”）。", author: "", weight: 37, tags: [psychology, bias] }
+  - { id: "focus:writing:writing_is_thinking", text: "写作是厘清思绪的最佳方式。", author: "", weight: 37, tags: [focus, clarity] }
+  
+  - { id: "learning:t_shaped:be_a_t_shaped_person", text: "成为 T 型人才：知识广博，专业精深。", author: "", weight: 36, tags: [learning, skill] }
+  - { id: "ops:post_mortem:every_incident_deserves_a_postmortem", text: "每个事件都值得事后复盘。", author: "", weight: 36, tags: [ops, learning] }
+  - { id: "trade:margin_of_safety:demand_a_margin_of_safety", text: "要求安全边际。", author: "本杰明·格雷厄姆", weight: 36, tags: [trade, risk] }
+  - { id: "life:boring:embrace_the_boring_work", text: "成果藏在枯燥的过程中。", author: "", weight: 36, tags: [life, process] }
+  - { id: "stoic:desire:the_less_you_desire", text: "欲望越少，越自由。", author: "", weight: 36, tags: [stoic, desire] }
+
+  - { id: "mindset:map_territory:the_map_is_not_the_territory", text: "地图不是疆域。", author: "", weight: 35, tags: [mindset, thinking] }
+  - { id: "ops:contracts:define_your_service_contracts", text: "明确定义你的服务契约。", author: "", weight: 35, tags: [ops, api] }
+  - { id: "trade:patience2:the_market_pays_you_to_wait", text: "市场会为你的等待付费。", author: "", weight: 35, tags: [trade, patience] }
+  - { id: "psychology:sunk_cost:ignore_sunk_costs", text: "决策时忽略沉没成本。", author: "", weight: 35, tags: [psychology, bias] }
+  - { id: "focus:phone:put_your_phone_in_another_room", text: "把手机放在另一个房间。", author: "", weight: 35, tags: [focus, distraction] }
+
+  - { id: "learning:second_brain:build_a_second_brain", text: "建立第二大脑。", author: "", weight: 34, tags: [learning, notes] }
+  - { id: "ops:telemetry:instrument_everything", text: "监测一切。", author: "", weight: 34, tags: [ops, observability] }
+  - { id: "trade:crowds:when_the_crowd_is_euphoric_be_fearful", text: "众人狂喜时要恐惧。", author: "", weight: 34, tags: [trade, psychology] }
+  - { id: "life:walks:long_walks_solve_most_problems", text: "长途散步能解决大多数问题。", author: "", weight: 34, tags: [life, health] }
+  - { id: "stoic:time:value_your_time", text: "时间是你唯一拥有的东西，不要浪费。", author: "塞内卡", weight: 34, tags: [stoic, time] }
+
+  - { id: "mindset:cargo_cult:beware_of_cargo_cults", text: "理解原理，不要只复制形式。", author: "理查德·费曼", weight: 33, tags: [mindset, thinking] }
+  - { id: "ops:chaos_monkey:unleash_the_chaos_monkey", text: "用混沌猴子测试系统的弹性。", author: "", weight: 33, tags: [ops, resilience] }
+  - { id: "trade:size:trade_small", text: "小仓位交易以求长久生存。", author: "", weight: 33, tags: [trade, sizing] }
+  - { id: "psychology:narrative_fallacy:beware_the_narrative_fallacy", text: "不要被看似合理的故事所迷惑。", author: "纳西姆·塔勒布", weight: 33, tags: [psychology, bias] }
+  - { id: "focus:async:default_to_asynchronous", text: "默认使用异步沟通。", author: "", weight: 33, tags: [focus, communication] }
+  
+  - { id: "learning:question:the_quality_of_your_life", text: "你生活的质量取决于你提问的质量。", author: "", weight: 32, tags: [learning, questioning] }
+  - { id: "ops:slo_budget:spend_your_error_budget", text: "你的错误预算是用来（为创新）花掉的。", author: "", weight: 32, tags: [ops, sre] }
+  - { id: "trade:luck_skill:distinguish_luck_from_skill", text: "区分运气和实力。", author: "", weight: 32, tags: [trade, analysis] }
+  - { id: "life:marathon:life_is_a_marathon", text: "人生是马拉松，不是短跑。", author: "", weight: 32, tags: [life, longterm] }
+  - { id: "stoic:externals:externals_are_not_yours", text: "外在事物不属于你。", author: "", weight: 32, tags: [stoic, control] }
+
+  - { id: "mindset:bicycle_face:dont_fear_the_new", text: "警惕对新技术的道德恐慌。", author: "", weight: 31, tags: [mindset, change] }
+  - { id: "ops:blue_green:use_blue_green_deployments", text: "使用蓝绿部署减少停机时间。", author: "", weight: 31, tags: [ops, release] }
+  - { id: "trade:discipline3:discipline_is_the_bridge", text: "纪律是目标与成就之间的桥梁。", author: "", weight: 31, tags: [trade, discipline] }
+  - { id: "psychology:fundamental_attribution_error:beware_fundamental_attribution_error", text: "别人的失败归咎于性格，自己的失败归咎于情境。", author: "", weight: 31, tags: [psychology, bias] }
+  - { id: "focus:saying_no:say_no_to_good_to_do_great", text: "对好的事情说不，才能对伟大的事情说是。", author: "", weight: 31, tags: [focus, priority] }
+
+  - { id: "learning:just_in_time:learn_just_in_time", text: "即时学习，而非以防万一。", author: "", weight: 30, tags: [learning, efficiency] }
+  - { id: "ops:yak_shaving:avoid_yak_shaving", text: "避免“剃牦牛毛”。", author: "", weight: 30, tags: [ops, productivity] }
+  - { id: "trade:hope:hope_is_not_a_strategy", text: "希望不是策略。", author: "", weight: 30, tags: [trade, psychology] }
+  - { id: "life:regret:regret_what_you_didnt_do", text: "人们后悔没做的事，多于后悔做过的事。", author: "", weight: 30, tags: [life, regret] }
+  - { id: "stoic:opinion:choose_not_to_be_harmed", text: "选择不受伤害，你就不会感觉受伤。", author: "马可·奥勒留", weight: 30, tags: [stoic, opinion] }
+
+  - { id: "mindset:strong_beliefs:have_strong_beliefs_loosely_held", text: "信念坚定，但保持开放。", author: "", weight: 29, tags: [mindset, humility] }
+  - { id: "ops:api_first:design_api_first", text: "API 优先设计。", author: "", weight: 29, tags: [ops, design] }
+  - { id: "trade:overfitting:beware_of_overfitting", text: "警惕对过去数据的过度拟合。", author: "", weight: 29, tags: [trade, data] }
+  - { id: "psychology:maslows_hammer:if_all_you_have_is_a_hammer", text: "手里拿着锤子的人，看什么都像钉子。", author: "马斯洛的锤子", weight: 29, tags: [psychology, bias] }
+  - { id: "focus:clarity:a_clear_mind_is_a_calm_mind", text: "清澈的心灵是平静的心灵。", author: "", weight: 29, tags: [focus, clarity] }
+
+  - { id: "learning:see_one_do_one_teach_one:see_do_teach", text: "看一次，做一次，教一次。", author: "", weight: 28, tags: [learning, technique] }
+  - { id: "ops:dogfooding:eat_your_own_dog_food", text: "吃自己的狗粮。", author: "", weight: 28, tags: [ops, quality] }
+  - { id: "trade:process_journal:journal_your_process_not_pnl", text: "记录你的过程，而非损益。", author: "", weight: 28, tags: [trade, review] }
+  - { id: "life:antifragile:become_antifragile", text: "成为反脆弱者：从混乱中获益。", author: "纳西姆·塔勒布", weight: 28, tags: [life, resilience] }
+  - { id: "stoic:euthymia:achieve_euthymia", text: "追求心灵的宁静（Euthymia）。", author: "", weight: 28, tags: [stoic, mindset] }
+
+  - { id: "mindset:local_optimum:beware_the_local_optimum", text: "警惕局部最优解。", author: "", weight: 27, tags: [mindset, systems] }
+  - { id: "ops:cattle_not_pets:servers_are_cattle_not_pets", text: "服务器是牲畜，不是宠物。", author: "", weight: 27, tags: [ops, reliability] }
+  - { id: "trade:correlation_breakdown:correlations_go_to_one_in_a_crisis", text: "危机中，所有相关性都趋近于一。", author: "", weight: 27, tags: [trade, risk] }
+  - { id: "psychology:peer_pressure:choose_your_peers_wisely", text: "你的同侪就是你的未来。", author: "", weight: 27, tags: [psychology, influence] }
+  - { id: "focus:eat_that_frog:eat_that_frog", text: "先做最困难、最重要的任务。", author: "", weight: 27, tags: [focus, productivity] }
+
+  - { id: "learning:feedback_loop:shorten_your_feedback_loop", text: "缩短你的反馈回路。", author: "", weight: 26, tags: [learning, loop] }
+  - { id: "ops:alert_fatigue:fight_alert_fatigue", text: "过多的警报导致警报疲劳。", author: "", weight: 26, tags: [ops, monitoring] }
+  - { id: "trade:fat_tails:markets_have_fat_tails", text: "市场具有厚尾特性（极端事件更常见）。", author: "", weight: 26, tags: [trade, risk] }
+  - { id: "life:accountability:take_extreme_ownership", text: "承担极致的责任。", author: "乔科·威林克", weight: 26, tags: [life, ownership] }
+  - { id: "stoic:ataraxia:seek_ataraxia", text: "追求内心的平静（Ataraxia）。", author: "", weight: 26, tags: [stoic, mindset] }
+
+  - { id: "mindset:compounding:compounding_is_the_eighth_wonder", text: "复利是世界第八大奇迹。", author: "爱因斯坦", weight: 25, tags: [mindset, compounding] }
+  - { id: "ops:simplicity2:simple_is_harder_than_complex", text: "简单比复杂更难。", author: "史蒂夫·乔布斯", weight: 25, tags: [ops, simplicity] }
+  - { id: "trade:first_loss:your_first_loss_is_your_best_loss", text: "你的第一次亏损是最好的亏损。", author: "", weight: 25, tags: [trade, risk] }
+  - { id: "psychology:cognitive_dissonance:reduce_cognitive_dissonance", text: "认识到合理化自己行为的倾向。", author: "", weight: 25, tags: [psychology, bias] }
+  - { id: "focus:meetings:most_meetings_should_be_emails", text: "大多数会议都应该是电子邮件。", author: "", weight: 25, tags: [focus, communication] }
+
+  - { id: "learning:zone_of_proximal_development:learn_at_the_edge", text: "在你的能力边缘学习。", author: "维果茨基", weight: 24, tags: [learning, technique] }
+  - { id: "ops:immutable_infrastructure:embrace_immutable_infrastructure", text: "基础设施应是不可变的：替换，而非修改。", author: "", weight: 24, tags: [ops, iac] }
+  - { id: "trade:revenge_trading:avoid_revenge_trading", text: "避免报复性交易。", author: "", weight: 24, tags: [trade, emotion] }
+  - { id: "life:say_yes:say_yes_to_things_that_scare_you", text: "对让你害怕的事情说“是”。", author: "", weight: 24, tags: [life, courage] }
+  - { id: "stoic:courage:courage_is_grace_under_pressure", text: "勇气是压力下的优雅。", author: "海明威", weight: 24, tags: [stoic, courage] }

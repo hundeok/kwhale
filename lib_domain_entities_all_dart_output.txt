@@ -1,0 +1,1057 @@
+\n\n// ====== lib/domain/entities/geo_property.dart ======\n
+// lib/domain/entities/geo_property.dart
+//
+// GeoProperty (값 객체)
+// - 부동산/지리 좌표/주소 메타를 구조화
+// - Asset.meta 에 포함하거나 별도 Box 로 확장 가능
+
+import 'dart:convert';
+
+class GeoProperty {
+  final String? address;    // 지번/도로명 등 자유형식
+  final String? city;       // 시/군/구
+  final String? region;     // 도/주(State/Province)
+  final String? country;    // ISO-3166-1 alpha-2 (KR/US 등) 권장
+  final String? postalCode; // 우편번호
+  final String? parcelId;   // 지번고유번호 등
+  final double? lat;
+  final double? lng;
+
+  const GeoProperty({
+    this.address,
+    this.city,
+    this.region,
+    this.country,
+    this.postalCode,
+    this.parcelId,
+    this.lat,
+    this.lng,
+  });
+
+  GeoProperty copyWith({
+    String? address,
+    String? city,
+    String? region,
+    String? country,
+    String? postalCode,
+    String? parcelId,
+    double? lat,
+    double? lng,
+  }) {
+    return GeoProperty(
+      address: address ?? this.address,
+      city: city ?? this.city,
+      region: region ?? this.region,
+      country: country ?? this.country,
+      postalCode: postalCode ?? this.postalCode,
+      parcelId: parcelId ?? this.parcelId,
+      lat: lat ?? this.lat,
+      lng: lng ?? this.lng,
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+        'address': address,
+        'city': city,
+        'region': region,
+        'country': country,
+        'postalCode': postalCode,
+        'parcelId': parcelId,
+        'lat': lat,
+        'lng': lng,
+      };
+
+  factory GeoProperty.fromMap(Map<String, dynamic> map) => GeoProperty(
+        address: _s(map['address']),
+        city: _s(map['city']),
+        region: _s(map['region']),
+        country: _s(map['country']),
+        postalCode: _s(map['postalCode']),
+        parcelId: _s(map['parcelId']),
+        lat: _d(map['lat']),
+        lng: _d(map['lng']),
+      );
+
+  String toJson() => json.encode(toMap());
+  factory GeoProperty.fromJson(String s) =>
+      GeoProperty.fromMap(json.decode(s) as Map<String, dynamic>);
+
+  @override
+  String toString() =>
+      'GeoProperty(address: $address, lat: $lat, lng: $lng)';
+
+  @override
+  bool operator ==(Object o) =>
+      identical(this, o) ||
+      (o is GeoProperty &&
+          o.address == address &&
+          o.city == city &&
+          o.region == region &&
+          o.country == country &&
+          o.postalCode == postalCode &&
+          o.parcelId == parcelId &&
+          o.lat == lat &&
+          o.lng == lng);
+
+  @override
+  int get hashCode => Object.hash(
+        address,
+        city,
+        region,
+        country,
+        postalCode,
+        parcelId,
+        lat,
+        lng,
+      );
+
+  // helpers
+  static String? _s(dynamic v) {
+    final s = (v ?? '').toString().trim();
+    return s.isEmpty ? null : s;
+  }
+
+  static double? _d(dynamic v) {
+    if (v == null) return null;
+    if (v is double) return v;
+    if (v is num) return v.toDouble();
+    return double.tryParse(v.toString());
+  }
+}
+\n\n// ====== lib/domain/entities/listing_venue.dart ======\n
+// ====== lib/domain/entities/listing_venue.dart ======
+import 'package:flutter/foundation.dart';
+
+/// 거래소/상장 구분 (미국 4대, KRX, CRYPTO, OFFMARKET, UNKNOWN)
+/// - 값 객체(문자열 코드 + 라벨)로도 쓰고 싶을 때를 대비한 타입
+@immutable
+class ListingVenueType {
+  final String code;
+  final String label;
+  const ListingVenueType._(this.code, this.label);
+
+  static const nasdaq    = ListingVenueType._('nasdaq',    'NASDAQ');
+  static const nyse      = ListingVenueType._('nyse',      'NYSE');
+  static const amex      = ListingVenueType._('amex',      'AMEX');
+  static const cboe      = ListingVenueType._('cboe',      'CBOE');
+  static const krx       = ListingVenueType._('krx',       'KRX');
+  static const crypto    = ListingVenueType._('crypto',    'CRYPTO');
+  static const offmarket = ListingVenueType._('offmarket', 'OFF-MARKET');
+  static const unknown   = ListingVenueType._('unknown',   'UNKNOWN');
+
+  static const values = <ListingVenueType>[
+    nasdaq, nyse, amex, cboe, krx, crypto, offmarket, unknown,
+  ];
+
+  /// 문자열을 관대한 규칙으로 파싱 (code/label/별칭 모두 허용)
+  static ListingVenueType tryParse(String? s) {
+    if (s == null || s.isEmpty) return unknown;
+    final key = s.trim().toLowerCase();
+
+    for (final v in values) {
+      if (v.code == key || v.label.toLowerCase() == key) return v;
+    }
+
+    // 레거시/별칭 대응
+    switch (key) {
+      // 미국/ETF 등 흔한 표기
+      case 'us':
+        return nasdaq;
+      case 'arca':
+      case 'nysearca':
+        return nyse;
+      case 'nasdaqgs':
+      case 'nasdaqgm':
+      case 'nasdaqcm':
+        return nasdaq;
+
+      // 한국 거래소
+      case 'kr':
+      case 'korea':
+      case 'kospi':
+      case 'kosdaq':
+      case 'konex':
+      case 'krx':
+        return krx;
+
+      // 크립토
+      case 'coin':
+      case 'crypto':
+        return crypto;
+
+      // 장외/비상장
+      case 'otc':
+      case 'pink':
+      case 'off':
+      case 'offmarket':
+        return offmarket;
+    }
+    return unknown;
+  }
+
+  @override
+  String toString() => label;
+}
+
+/// enum 기반 주 사용 타입 (스위치/직렬화 등에 용이)
+enum ListingVenue {
+  nasdaq,
+  nyse,
+  amex,
+  cboe,
+  krx,
+  crypto,
+  offmarket,
+  unknown;
+
+  /// 짧은 코드 (직렬화/저장에 사용)
+  String get code => switch (this) {
+        ListingVenue.nasdaq => 'nasdaq',
+        ListingVenue.nyse => 'nyse',
+        ListingVenue.amex => 'amex',
+        ListingVenue.cboe => 'cboe',
+        ListingVenue.krx => 'krx',
+        ListingVenue.crypto => 'crypto',
+        ListingVenue.offmarket => 'offmarket',
+        ListingVenue.unknown => 'unknown',
+      };
+
+  /// 사람용 라벨
+  String get label => switch (this) {
+        ListingVenue.nasdaq => 'NASDAQ',
+        ListingVenue.nyse => 'NYSE',
+        ListingVenue.amex => 'AMEX',
+        ListingVenue.cboe => 'CBOE',
+        ListingVenue.krx => 'KRX',
+        ListingVenue.crypto => 'CRYPTO',
+        ListingVenue.offmarket => 'OFF-MARKET',
+        ListingVenue.unknown => 'UNKNOWN',
+      };
+
+  /// 문자열을 관대한 규칙으로 파싱 (code/label/별칭 모두 허용)
+  static ListingVenue tryParse(String? s) {
+    if (s == null || s.isEmpty) return ListingVenue.unknown;
+    final key = s.trim().toLowerCase();
+
+    // 코드/라벨 직접 매칭
+    for (final v in ListingVenue.values) {
+      if (v.code == key || v.label.toLowerCase() == key) return v;
+    }
+
+    // 레거시/별칭 대응
+    switch (key) {
+      // 미국/ETF 등 흔한 표기
+      case 'us':
+        return ListingVenue.nasdaq;
+      case 'arca':
+      case 'nysearca':
+        return ListingVenue.nyse;
+      case 'nasdaqgs':
+      case 'nasdaqgm':
+      case 'nasdaqcm':
+        return ListingVenue.nasdaq;
+
+      // 한국 거래소
+      case 'kr':
+      case 'korea':
+      case 'kospi':
+      case 'kosdaq':
+      case 'konex':
+      case 'krx':
+        return ListingVenue.krx;
+
+      // 크립토
+      case 'coin':
+      case 'crypto':
+        return ListingVenue.crypto;
+
+      // 장외/비상장
+      case 'otc':
+      case 'pink':
+      case 'off':
+      case 'offmarket':
+        return ListingVenue.offmarket;
+    }
+    return ListingVenue.unknown;
+  }
+}
+
+/// 편의 확장자: 분류/질의에 사용
+extension ListingVenueX on ListingVenue {
+  bool get isUS =>
+      this == ListingVenue.nasdaq ||
+      this == ListingVenue.nyse ||
+      this == ListingVenue.amex ||
+      this == ListingVenue.cboe;
+
+  bool get isKR => this == ListingVenue.krx;
+
+  bool get isCrypto => this == ListingVenue.crypto;
+
+  /// 상장시장(거래가능) 여부
+  bool get isListed =>
+      this != ListingVenue.offmarket && this != ListingVenue.unknown;
+}
+\n\n// ====== lib/domain/entities/asset.dart ======\n
+// lib/domain/entities/asset.dart
+//
+// Asset (엔티티)
+// - 공인/고위 인물 보유 자산의 정규화 레코드
+// - 주식/ETF/코인/부동산 등 "타입 공통" 스키마 + 타입별 메타(Map)
+// - ID 규약(권장): kw_asset_<slug>
+//   * 상장/티커형: type|venue|symbol → lower slug → kw_asset_<...>
+//   * 비상장/부동산형: type|region|address(or parcelId) → lower slug
+//
+// NOTE:
+// - listingVenue 는 lib/domain/entities/listing_venue.dart 의 enum 재사용
+// - 코인 심볼 정규화는 core/utils/coin_symbol_normalizer.dart 규칙 권장
+// - updatedAt 는 UTC 권장
+
+import 'dart:convert';
+
+import 'listing_venue.dart';
+
+/// 자산 타입
+enum AssetType {
+  stockUS,
+  stockKR,
+  etf,
+  crypto,
+  realEstate,
+  fund,
+  bond,
+  other;
+
+  static AssetType? tryParse(String? v) {
+    if (v == null || v.isEmpty) return null;
+    final key = v.trim().toLowerCase();
+    for (final t in AssetType.values) {
+      if (t.name.toLowerCase() == key) return t;
+    }
+    return null;
+  }
+}
+
+/// 자산 엔티티(불변)
+class Asset {
+  /// ID 규약: kw_asset_<slug>
+  final String id;
+
+  final AssetType type;
+
+  /// 거래 심볼/식별자(부동산 등 심볼 없는 타입은 null)
+  final String? symbol;
+
+  /// 사람 읽기용 표기명
+  final String name;
+
+  /// ex) Technology, Residential ...
+  final String? sector;
+
+  /// ISO-3166-1 alpha-2 대문자 권장 (ex: US, KR)
+  final String? region;
+
+  /// 상장 시장/거래소(없으면 OFFMARKET)
+  final ListingVenue listingVenue;
+
+  /// 타입별 세부 메타 (ticker/isin/mic, baseSymbol/network/contract, address/parcelId 등)
+  final Map<String, dynamic>? meta;
+
+  /// 최종 갱신시각(UTC 권장)
+  final DateTime updatedAt;
+
+  const Asset({
+    required this.id,
+    required this.type,
+    required this.name,
+    required this.listingVenue,
+    required this.updatedAt,
+    this.symbol,
+    this.sector,
+    this.region,
+    this.meta,
+  });
+
+  Asset copyWith({
+    String? id,
+    AssetType? type,
+    String? symbol,
+    String? name,
+    String? sector,
+    String? region,
+    ListingVenue? listingVenue,
+    Map<String, dynamic>? meta,
+    DateTime? updatedAt,
+  }) {
+    return Asset(
+      id: id ?? this.id,
+      type: type ?? this.type,
+      symbol: symbol ?? this.symbol,
+      name: name ?? this.name,
+      sector: sector ?? this.sector,
+      region: region ?? this.region,
+      listingVenue: listingVenue ?? this.listingVenue,
+      meta: meta ?? this.meta,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  /// 간단 검증(필수 필드/형식)
+  /// - 실패 시 false 반환(필요시 throw 로 변경 가능)
+  bool isValid({bool strict = false}) {
+    if (id.isEmpty) return false;
+    if (name.isEmpty) return false;
+
+    // 심볼형 타입: symbol 필수
+    final isSymbolic = switch (type) {
+      AssetType.stockUS ||
+      AssetType.stockKR ||
+      AssetType.etf ||
+      AssetType.crypto ||
+      AssetType.fund ||
+      AssetType.bond => true,
+      _ => false,
+    };
+    if (isSymbolic && (symbol == null || symbol!.trim().isEmpty)) {
+      return false;
+    }
+
+    // 엄격 모드: 코인 baseSymbol 일치 권장
+    if (strict && type == AssetType.crypto) {
+      final base = (meta?['baseSymbol'] ?? meta?['basesymbol'])?.toString();
+      if (base != null &&
+          symbol != null &&
+          base.toUpperCase() != symbol!.toUpperCase()) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // ───────────────────────────────────────────────────────────
+  // JSON / Map 직렬화
+  // ───────────────────────────────────────────────────────────
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'type': type.name,
+      'symbol': symbol,
+      'name': name,
+      'sector': sector,
+      'region': region,
+      'listingVenue': listingVenue.name, // 'nasdaq' | 'krx' | ...
+      'meta': meta,
+      'updatedAt': updatedAt.toUtc().toIso8601String(),
+    };
+  }
+
+  factory Asset.fromMap(Map<String, dynamic> map) {
+    final typeParsed = AssetType.tryParse(map['type']?.toString());
+    if (typeParsed == null) {
+      throw ArgumentError('Asset.fromMap: invalid type: ${map['type']}');
+    }
+
+    final venueStr = map['listingVenue']?.toString();
+    final venueParsed = ListingVenue.tryParse(venueStr); // 내부에서 안전 폴백
+
+    final rawUpdatedAt = map['updatedAt'];
+    final DateTime parsedUpdatedAt = switch (rawUpdatedAt) {
+      DateTime dt => dt.toUtc(),
+      String s => DateTime.tryParse(s)?.toUtc() ??
+          DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      _ => DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    };
+
+    final metaRaw = map['meta'];
+    Map<String, dynamic>? metaParsed;
+    if (metaRaw is Map<String, dynamic>) {
+      metaParsed = metaRaw;
+    } else if (metaRaw is String && metaRaw.isNotEmpty) {
+      try {
+        final decoded = json.decode(metaRaw);
+        if (decoded is Map<String, dynamic>) {
+          metaParsed = decoded;
+        }
+      } catch (_) {
+        // meta 파싱 에러는 무시
+      }
+    }
+
+    final symbolStr = (map['symbol'] as String?)?.trim();
+    final sectorStr = (map['sector'] as String?)?.trim();
+    final regionStr = (map['region'] as String?)?.trim();
+
+    return Asset(
+      id: (map['id'] ?? '').toString(),
+      type: typeParsed,
+      symbol: (symbolStr == null || symbolStr.isEmpty) ? null : symbolStr,
+      name: (map['name'] ?? '').toString(),
+      sector: (sectorStr == null || sectorStr.isEmpty) ? null : sectorStr,
+      region: (regionStr == null || regionStr.isEmpty) ? null : regionStr,
+      listingVenue: venueParsed,
+      meta: metaParsed,
+      updatedAt: parsedUpdatedAt,
+    );
+  }
+
+  String toJson() => json.encode(toMap());
+
+  factory Asset.fromJson(String source) =>
+      Asset.fromMap(json.decode(source) as Map<String, dynamic>);
+
+  // ───────────────────────────────────────────────────────────
+  // 동등성 / 해시
+  // ───────────────────────────────────────────────────────────
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is Asset &&
+        other.id == id &&
+        other.type == type &&
+        other.symbol == symbol &&
+        other.name == name &&
+        other.sector == sector &&
+        other.region == region &&
+        other.listingVenue == listingVenue &&
+        _deepEquals(other.meta, meta) &&
+        other.updatedAt.millisecondsSinceEpoch ==
+            updatedAt.millisecondsSinceEpoch;
+  }
+
+  @override
+  int get hashCode {
+    return Object.hash(
+      id,
+      type,
+      symbol,
+      name,
+      sector,
+      region,
+      listingVenue,
+      _deepHash(meta),
+      updatedAt.millisecondsSinceEpoch,
+    );
+  }
+
+  @override
+  String toString() =>
+      'Asset(id: $id, type: ${type.name}, symbol: $symbol, name: $name)';
+
+  // ───────────────────────────────────────────────────────────
+  // helpers
+  // ───────────────────────────────────────────────────────────
+  static bool _deepEquals(Object? a, Object? b) {
+    if (a == b) return true;
+    if (a is Map && b is Map) {
+      if (a.length != b.length) return false;
+      for (final k in a.keys) {
+        if (!b.containsKey(k)) return false;
+        if (!_deepEquals(a[k], b[k])) return false;
+      }
+      return true;
+    }
+    if (a is List && b is List) {
+      if (a.length != b.length) return false;
+      for (var i = 0; i < a.length; i++) {
+        if (!_deepEquals(a[i], b[i])) return false;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  static int _deepHash(Object? o) {
+    if (o is Map) {
+      var h = 0;
+      for (final e in o.entries) {
+        h = Object.hash(h, e.key, _deepHash(e.value));
+      }
+      return h;
+    }
+    if (o is List) {
+      var h = 0;
+      for (final v in o) {
+        h = Object.hash(h, _deepHash(v));
+      }
+      return h;
+    }
+    return o.hashCode;
+  }
+}
+\n\n// ====== lib/domain/entities/equity_holding.dart ======\n
+// lib/domain/entities/equity_holding.dart
+//
+// Holding (엔티티)
+// - 인물이 보유한 자산(주식/ETF/코인/부동산 포함)의 스냅샷
+// - 금액은 KRW 정수, 비중 pct 는 0~100 스케일
+//
+// ID 규약(권장): kw_holding_<personId>_<assetId>_<asOfDate(yyyymmdd)>
+
+import 'dart:convert';
+
+class Holding {
+  final String id;        // kw_holding_<...>
+  final String personId;  // FK → Person.id
+  final String assetId;   // FK → Asset.id
+  final int valueKRW;     // 정수 KRW (원단위)
+  final double pct;       // 0..100
+  final String? source;   // 출처 (링크/기관명 등)
+  final DateTime asOfDate; // 기준일(UTC날짜 권장)
+  final DateTime updatedAt;
+
+  const Holding({
+    required this.id,
+    required this.personId,
+    required this.assetId,
+    required this.valueKRW,
+    required this.pct,
+    required this.asOfDate,
+    required this.updatedAt,
+    this.source,
+  });
+
+  Holding copyWith({
+    String? id,
+    String? personId,
+    String? assetId,
+    int? valueKRW,
+    double? pct,
+    String? source,
+    DateTime? asOfDate,
+    DateTime? updatedAt,
+  }) {
+    return Holding(
+      id: id ?? this.id,
+      personId: personId ?? this.personId,
+      assetId: assetId ?? this.assetId,
+      valueKRW: valueKRW ?? this.valueKRW,
+      pct: pct ?? this.pct,
+      source: source ?? this.source,
+      asOfDate: asOfDate ?? this.asOfDate,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  bool isValid() =>
+      id.isNotEmpty &&
+      personId.isNotEmpty &&
+      assetId.isNotEmpty &&
+      valueKRW >= 0 &&
+      pct >= 0.0 &&
+      pct <= 100.0;
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'personId': personId,
+        'assetId': assetId,
+        'valueKRW': valueKRW,
+        'pct': pct,
+        'source': source,
+        'asOfDate': DateTime.utc(asOfDate.year, asOfDate.month, asOfDate.day)
+            .toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+
+  factory Holding.fromMap(Map<String, dynamic> map) {
+    final asOf = switch (map['asOfDate']) {
+      DateTime dt => DateTime.utc(dt.year, dt.month, dt.day),
+      String s =>
+        DateTime.tryParse(s)?.toUtc() ??
+        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      _ => DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    };
+    final updated = switch (map['updatedAt']) {
+      DateTime dt => dt.toUtc(),
+      String s =>
+        DateTime.tryParse(s)?.toUtc() ??
+        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      _ => DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    };
+    return Holding(
+      id: (map['id'] ?? '').toString(),
+      personId: (map['personId'] ?? '').toString(),
+      assetId: (map['assetId'] ?? '').toString(),
+      valueKRW: _asInt(map['valueKRW']) ?? 0,
+      pct: _asDouble(map['pct']) ?? 0.0,
+      source: (map['source'] as String?)?.trim().isEmpty == true ? null : map['source'] as String?,
+      asOfDate: asOf,
+      updatedAt: updated,
+    );
+  }
+
+  String toJson() => json.encode(toMap());
+  factory Holding.fromJson(String s) =>
+      Holding.fromMap(json.decode(s) as Map<String, dynamic>);
+
+  @override
+  String toString() =>
+      'Holding(id: $id, personId: $personId, assetId: $assetId, valueKRW: $valueKRW, pct: $pct)';
+
+  @override
+  bool operator ==(Object o) =>
+      identical(this, o) ||
+      (o is Holding &&
+          o.id == id &&
+          o.personId == personId &&
+          o.assetId == assetId &&
+          o.valueKRW == valueKRW &&
+          o.pct == pct &&
+          o.source == source &&
+          o.asOfDate.millisecondsSinceEpoch ==
+              asOfDate.millisecondsSinceEpoch &&
+          o.updatedAt.millisecondsSinceEpoch ==
+              updatedAt.millisecondsSinceEpoch);
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        personId,
+        assetId,
+        valueKRW,
+        pct,
+        source,
+        asOfDate.millisecondsSinceEpoch,
+        updatedAt.millisecondsSinceEpoch,
+      );
+
+  // helpers
+  static int? _asInt(dynamic v) {
+    if (v == null) return null;
+    if (v is int) return v;
+    if (v is num) return v.toInt();
+    final s = v.toString().replaceAll(',', '').trim();
+    return int.tryParse(s);
+  }
+
+  static double? _asDouble(dynamic v) {
+    if (v == null) return null;
+    if (v is double) return v;
+    if (v is num) return v.toDouble();
+    final s = v.toString().replaceAll('%', '').trim();
+    return double.tryParse(s);
+  }
+}
+\n\n// ====== lib/domain/entities/filing.dart ======\n
+// lib/domain/entities/filing.dart
+//
+// Filing/News (엔티티)
+// - 공시/신고/뉴스/리포트 등 레퍼런스 문서
+// - 특정 인물/자산에 귀속되거나(옵션) 독립 항목으로 존재 가능
+
+import 'dart:convert';
+
+enum FilingType {
+  filing,   // 공시/신고(정형)
+  news,     // 뉴스(비정형)
+  report,   // 리서치/보고서
+  other;
+
+  static FilingType? tryParse(String? v) {
+    if (v == null || v.isEmpty) return null;
+    final key = v.trim().toLowerCase();
+    for (final t in FilingType.values) {
+      if (t.name.toLowerCase() == key) return t;
+    }
+    return null;
+  }
+}
+
+class Filing {
+  final String id;           // kw_filing_<...>
+  final FilingType type;
+  final String title;
+  final String source;       // 언론사/기관명
+  final String url;          // 원문 링크
+  final String? summary;     // 요약(옵션)
+  final String? personId;    // FK → Person.id (옵션)
+  final String? assetId;     // FK → Asset.id (옵션)
+  final DateTime publishedAt;
+  final DateTime fetchedAt;  // 수집시각(UTC 권장)
+
+  const Filing({
+    required this.id,
+    required this.type,
+    required this.title,
+    required this.source,
+    required this.url,
+    required this.publishedAt,
+    required this.fetchedAt,
+    this.summary,
+    this.personId,
+    this.assetId,
+  });
+
+  Filing copyWith({
+    String? id,
+    FilingType? type,
+    String? title,
+    String? source,
+    String? url,
+    String? summary,
+    String? personId,
+    String? assetId,
+    DateTime? publishedAt,
+    DateTime? fetchedAt,
+  }) {
+    return Filing(
+      id: id ?? this.id,
+      type: type ?? this.type,
+      title: title ?? this.title,
+      source: source ?? this.source,
+      url: url ?? this.url,
+      summary: summary ?? this.summary,
+      personId: personId ?? this.personId,
+      assetId: assetId ?? this.assetId,
+      publishedAt: publishedAt ?? this.publishedAt,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+    );
+  }
+
+  bool isValid() =>
+      id.isNotEmpty && title.isNotEmpty && source.isNotEmpty && url.isNotEmpty;
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'type': type.name,
+        'title': title,
+        'source': source,
+        'url': url,
+        'summary': summary,
+        'personId': personId,
+        'assetId': assetId,
+        'publishedAt': publishedAt.toUtc().toIso8601String(),
+        'fetchedAt': fetchedAt.toUtc().toIso8601String(),
+      };
+
+  factory Filing.fromMap(Map<String, dynamic> map) {
+    final typeParsed = FilingType.tryParse(map['type']?.toString()) ?? FilingType.other;
+    final published = switch (map['publishedAt']) {
+      DateTime dt => dt.toUtc(),
+      String s =>
+        DateTime.tryParse(s)?.toUtc() ??
+        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      _ => DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    };
+    final fetched = switch (map['fetchedAt']) {
+      DateTime dt => dt.toUtc(),
+      String s =>
+        DateTime.tryParse(s)?.toUtc() ??
+        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      _ => DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    };
+    return Filing(
+      id: (map['id'] ?? '').toString(),
+      type: typeParsed,
+      title: (map['title'] ?? '').toString(),
+      source: (map['source'] ?? '').toString(),
+      url: (map['url'] ?? '').toString(),
+      summary: _s(map['summary']),
+      personId: _s(map['personId']),
+      assetId: _s(map['assetId']),
+      publishedAt: published,
+      fetchedAt: fetched,
+    );
+  }
+
+  String toJson() => json.encode(toMap());
+  factory Filing.fromJson(String s) =>
+      Filing.fromMap(json.decode(s) as Map<String, dynamic>);
+
+  @override
+  String toString() => 'Filing(id: $id, type: ${type.name}, title: $title)';
+
+  @override
+  bool operator ==(Object o) =>
+      identical(this, o) ||
+      (o is Filing &&
+          o.id == id &&
+          o.type == type &&
+          o.title == title &&
+          o.source == source &&
+          o.url == url &&
+          o.summary == summary &&
+          o.personId == personId &&
+          o.assetId == assetId &&
+          o.publishedAt.millisecondsSinceEpoch ==
+              publishedAt.millisecondsSinceEpoch &&
+          o.fetchedAt.millisecondsSinceEpoch ==
+              fetchedAt.millisecondsSinceEpoch);
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        type,
+        title,
+        source,
+        url,
+        summary,
+        personId,
+        assetId,
+        publishedAt.millisecondsSinceEpoch,
+        fetchedAt.millisecondsSinceEpoch,
+      );
+
+  // helpers
+  static String? _s(dynamic v) {
+    final s = (v ?? '').toString().trim();
+    return s.isEmpty ? null : s;
+  }
+}
+\n\n// ====== lib/domain/entities/person.dart ======\n
+// lib/domain/entities/person.dart
+//
+// Person (엔티티)
+// - 공인/고위 인물 기본 스키마
+// - 검색/정렬/뷰를 고려한 경량 필드 구성
+//
+// ID 규약(권장): kw_person_<slug>
+
+import 'dart:convert';
+
+class Person {
+  final String id; // kw_person_<slug>
+  final String name;
+  final List<String> aliases; // 띄어쓰기/한글병기/영문병기 등
+  final List<String> roles;   // ex) '국회의원','기업인','연예인'
+  final String? org;          // 소속/정당/회사
+  final int? netWorthKRW;     // 원화 정수(없으면 null)
+  /// UI 프리뷰 용: 상위 보유자산 ID 최대 N개 (정식 목록은 리포지토리에서 조회)
+  final List<String> topHoldingsPreview;
+  final DateTime updatedAt;   // UTC 권장
+
+  const Person({
+    required this.id,
+    required this.name,
+    required this.aliases,
+    required this.roles,
+    required this.updatedAt,
+    this.org,
+    this.netWorthKRW,
+    this.topHoldingsPreview = const <String>[],
+  });
+
+  Person copyWith({
+    String? id,
+    String? name,
+    List<String>? aliases,
+    List<String>? roles,
+    String? org,
+    int? netWorthKRW,
+    List<String>? topHoldingsPreview,
+    DateTime? updatedAt,
+  }) {
+    return Person(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      aliases: aliases ?? this.aliases,
+      roles: roles ?? this.roles,
+      org: org ?? this.org,
+      netWorthKRW: netWorthKRW ?? this.netWorthKRW,
+      topHoldingsPreview: topHoldingsPreview ?? this.topHoldingsPreview,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  bool isValid() => id.isNotEmpty && name.isNotEmpty;
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'name': name,
+        'aliases': aliases,
+        'roles': roles,
+        'org': org,
+        'netWorthKRW': netWorthKRW,
+        'topHoldingsPreview': topHoldingsPreview,
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+
+  factory Person.fromMap(Map<String, dynamic> map) {
+    final aliases = _asStringList(map['aliases']);
+    final roles = _asStringList(map['roles']);
+    final preview = _asStringList(map['topHoldingsPreview']);
+    final updated = switch (map['updatedAt']) {
+      DateTime dt => dt.toUtc(),
+      String s =>
+        DateTime.tryParse(s)?.toUtc() ??
+        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      _ => DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    };
+    return Person(
+      id: (map['id'] ?? '').toString(),
+      name: (map['name'] ?? '').toString(),
+      aliases: aliases,
+      roles: roles,
+      org: (map['org'] as String?)?.trim().isEmpty == true ? null : map['org'] as String?,
+      netWorthKRW: _asInt(map['netWorthKRW']),
+      topHoldingsPreview: preview,
+      updatedAt: updated,
+    );
+  }
+
+  String toJson() => json.encode(toMap());
+  factory Person.fromJson(String s) =>
+      Person.fromMap(json.decode(s) as Map<String, dynamic>);
+
+  @override
+  String toString() => 'Person(id: $id, name: $name)';
+
+  @override
+  bool operator ==(Object o) =>
+      identical(this, o) ||
+      (o is Person &&
+          o.id == id &&
+          o.name == name &&
+          _listEq(o.aliases, aliases) &&
+          _listEq(o.roles, roles) &&
+          o.org == org &&
+          o.netWorthKRW == netWorthKRW &&
+          _listEq(o.topHoldingsPreview, topHoldingsPreview) &&
+          o.updatedAt.millisecondsSinceEpoch ==
+              updatedAt.millisecondsSinceEpoch);
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        name,
+        _listHash(aliases),
+        _listHash(roles),
+        org,
+        netWorthKRW,
+        _listHash(topHoldingsPreview),
+        updatedAt.millisecondsSinceEpoch,
+      );
+
+  // helpers
+  static List<String> _asStringList(dynamic v) {
+    if (v is List) {
+      return v.map((e) => e?.toString() ?? '').where((s) => s.isNotEmpty).toList(growable: false);
+    }
+    return const <String>[];
+  }
+
+  static int? _asInt(dynamic v) {
+    if (v == null) return null;
+    if (v is int) return v;
+    if (v is num) return v.toInt();
+    final s = v.toString().trim();
+    if (s.isEmpty) return null;
+    return int.tryParse(s);
+    // 통화 포맷/콤마는 상위 로딩단에서 정리 권장
+  }
+
+  static bool _listEq(List a, List b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  static int _listHash(List l) {
+    var h = 0;
+    for (final e in l) {
+      h = Object.hash(h, e);
+    }
+    return h;
+  }
+}

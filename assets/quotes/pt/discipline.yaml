@@ -1,0 +1,34 @@
+version: 1
+pack_id: headerquotes_discipline_pt
+locale: pt
+quotes:
+  - { id: "discipline:rules:follow_your_rules", text: "Quem segue as regras, vence.", author: "", weight: 95, tags: [discipline, rule] }
+  - { id: "discipline:consistency:keep_showing_up", text: "Aparecer todos os dias é uma habilidade.", author: "", weight: 94, tags: [discipline, consistency] }
+  - { id: "discipline:focus:protect_mornings", text: "Proteja suas horas de ouro da manhã.", author: "", weight: 93, tags: [discipline, routine] }
+  - { id: "discipline:routine:win_the_day", text: "Vença o dia, vença a vida.", author: "", weight: 92, tags: [discipline, routine] }
+  - { id: "discipline:decision:systems_over_willpower", text: "Sistemas em vez de força de vontade.", author: "", weight: 92, tags: [discipline, systems] }
+  - { id: "discipline:emotion:pause_before_action", text: "Uma pausa antes da ação.", author: "", weight: 91, tags: [discipline, emotion] }
+  - { id: "discipline:limits:respect_your_limits", text: "Respeite seus limites.", author: "", weight: 90, tags: [discipline, limits] }
+  - { id: "discipline:inputs:control_inputs", text: "Controle suas entradas para mudar os resultados.", author: "", weight: 90, tags: [discipline, inputs] }
+  - { id: "discipline:consistency:never_break_chain", text: "Não quebre a corrente.", author: "", weight: 90, tags: [discipline, streak] }
+  - { id: "discipline:plan:plan_tomorrow_tonight", text: "Planeje o amanhã esta noite.", author: "", weight: 89, tags: [discipline, planning] }
+  - { id: "discipline:priority:one_important_thing", text: "Uma coisa importante por dia.", author: "", weight: 89, tags: [discipline, priority] }
+  - { id: "discipline:habits:identity_first", text: "Hábitos começam com a identidade.", author: "", weight: 88, tags: [discipline, habits] }
+  - { id: "discipline:friction:add_good_friction", text: "Adicione atrito aos maus hábitos.", author: "", weight: 88, tags: [discipline, behavior] }
+  - { id: "discipline:friction:remove_bad_friction", text: "Remova o atrito dos bons hábitos.", author: "", weight: 88, tags: [discipline, behavior] }
+  - { id: "discipline:review:inspect_what_you_expect", text: "Inspecione o que você espera.", author: "", weight: 87, tags: [discipline, review] }
+  - { id: "discipline:energy:sleep_is_strategy", text: "O sono é uma estratégia.", author: "", weight: 87, tags: [discipline, energy] }
+  - { id: "discipline:guard:fight_distractions", text: "Combata as distrações.", author: "", weight: 86, tags: [discipline, focus] }
+  - { id: "discipline:defaults:make_good_defaults", text: "Bons padrões criam bons hábitos.", author: "", weight: 86, tags: [discipline, defaults] }
+  - { id: "discipline:pace:slow_is_smooth", text: "Devagar é suave.", author: "", weight: 86, tags: [discipline, pacing] }
+  - { id: "discipline:ownership:own_the_day", text: "Seja dono do seu dia.", author: "", weight: 85, tags: [discipline, ownership] }
+  - { id: "discipline:resolve:do_it_especially_when", text: "Faça, especialmente quando não tiver vontade.", author: "", weight: 85, tags: [discipline, resolve] }
+  - { id: "discipline:boundaries:protect_schedule", text: "Defina limites para sua agenda.", author: "", weight: 84, tags: [discipline, boundaries] }
+  - { id: "discipline:compounding:tiny_daily_edge", text: "Uma pequena vantagem diária se acumula.", author: "", weight: 84, tags: [discipline, compounding] }
+  - { id: "discipline:attention:where_attention_goes", text: "Aquilo que recebe sua atenção, cresce.", author: "", weight: 84, tags: [discipline, attention] }
+  - { id: "discipline:checklist:checklists_reduce_errors", text: "Listas de verificação reduzem erros.", author: "", weight: 83, tags: [discipline, checklist] }
+  - { id: "discipline:trigger:use_if_then_plans", text: "Use planos 'SE-ENTÃO'.", author: "", weight: 83, tags: [discipline, planning] }
+  - { id: "discipline:tracking:track_to_improve", text: "Monitore para melhorar.", author: "", weight: 83, tags: [discipline, tracking] }
+  - { id: "discipline:ego:humility_keeps_learning", text: "A humildade protege o aprendizado.", author: "", weight: 82, tags: [discipline, ego] }
+  - { id: "discipline:reset:restart_quickly", text: "Se você falhar, recomece rapidamente.", author: "", weight: 82, tags: [discipline, reset] }
+  - { id: "discipline:finish:done_is_habit", text: "Concluir também é um hábito.", author: "", weight: 82, tags: [discipline, finish] }

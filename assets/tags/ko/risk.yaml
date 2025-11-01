@@ -1,0 +1,15 @@
+version: 1
+pack_id: risk_ko_v1
+locale: ko
+tags:
+  thesis:
+    - { id: "thesis:risk:event_risk", text: "이벤트 리스크 인지", weight: 70, group: "risk" }
+    - { id: "thesis:risk:macro_watch", text: "거시 변수 주시", weight: 64, group: "macro" }
+    - { id: "thesis:risk:position_limit", text: "한 종목 익스포저 제한", weight: 66, group: "risk" }
+  action:
+    - { id: "action:risk:daily_loss_cap", text: "일 손실 한도 도달 시 중단", weight: 84, group: "risk" }
+    - { id: "action:risk:no_add_after_stop", text: "손절 후 재진입 자제", weight: 72, group: "risk" }
+    - { id: "action:risk:hedge_index", text: "인덱스 헷지 고려", weight: 60, group: "risk" }
+  psychology:
+    - { id: "psych:risk:no_overtrade", text: "과도한 매매 금지", weight: 80, group: "discipline" }
+    - { id: "psych:risk:respect_vol", text: "변동성 존중", weight: 74, group: "discipline" }

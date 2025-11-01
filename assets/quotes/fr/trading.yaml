@@ -1,0 +1,34 @@
+version: 1
+pack_id: headerquotes_trading_fr
+locale: fr
+quotes:
+  - { id: "trading:plan:plan_the_trade", text: "Planifiez la transaction, exécutez le plan.", author: "", weight: 95, tags: [trading, planning] }
+  - { id: "trading:risk:survive_first", text: "Survivez d'abord.", author: "", weight: 94, tags: [trading, risk] }
+  - { id: "trading:edge:trade_your_edge", text: "Tradez votre avantage, pas celui d'un autre.", author: "", weight: 93, tags: [trading, edge] }
+  - { id: "trading:setup:only_high_quality", text: "Ne tradez que des configurations de haute qualité.", author: "", weight: 92, tags: [trading, setup] }
+  - { id: "trading:execution:wait_for_signal", text: "Attendez le signal.", author: "", weight: 92, tags: [trading, execution] }
+  - { id: "trading:risk:cut_losses_fast", text: "Coupez les pertes rapidement, sans hésitation.", author: "", weight: 91, tags: [trading, risk] }
+  - { id: "trading:let:let_winners_run", text: "Laissez courir vos gagnants.", author: "", weight: 91, tags: [trading, trend] }
+  - { id: "trading:sizing:size_is_edge", text: "La taille de la position est votre avantage.", author: "", weight: 90, tags: [trading, sizing] }
+  - { id: "trading:journal:journal_builds_alpha", text: "Le journal construit l'alpha.", author: "", weight: 90, tags: [trading, journal] }
+  - { id: "trading:discipline:trade_less_better", text: "Tradez moins, tradez mieux.", author: "", weight: 90, tags: [trading, discipline] }
+  - { id: "trading:liquidity:respect_liquidity", text: "Respectez la liquidité.", author: "", weight: 89, tags: [trading, liquidity] }
+  - { id: "trading:trend:ride_the_trend", text: "La tendance avant la prédiction.", author: "", weight: 89, tags: [trading, trend] }
+  - { id: "trading:news:beware_news", text: "Ne vous laissez pas influencer par les nouvelles.", author: "", weight: 89, tags: [trading, news] }
+  - { id: "trading:setup:avoid_meh_setups", text: "Rejetez les configurations médiocres.", author: "", weight: 88, tags: [trading, setup] }
+  - { id: "trading:risk:respect_volatility", text: "N'oubliez pas la volatilité.", author: "", weight: 88, tags: [trading, volatility] }
+  - { id: "trading:review:one_change_each_cycle", text: "Ne changez qu'une chose à la fois.", author: "", weight: 88, tags: [trading, review] }
+  - { id: "trading:execution:never_chase", text: "Ne poursuivez jamais une transaction.", author: "", weight: 87, tags: [trading, execution] }
+  - { id: "trading:patience:cash_is_position", text: "Le cash est aussi une position.", author: "", weight: 87, tags: [trading, patience] }
+  - { id: "trading:macro:respect_regime_change", text: "Respectez les changements de régime.", author: "", weight: 87, tags: [trading, macro] }
+  - { id: "trading:setup:trade_your_playbook", text: "N'exécutez que votre propre stratégie.", author: "", weight: 87, tags: [trading, setup] }
+  - { id: "trading:process:process_over_outcome", text: "Le processus avant le résultat.", author: "", weight: 86, tags: [trading, process] }
+  - { id: "trading:review:tag_trades", text: "Étiquetez vos transactions.", author: "", weight: 86, tags: [trading, review] }
+  - { id: "trading:emotion:trade_calm", text: "Le calme est un avantage.", author: "", weight: 86, tags: [trading, emotion] }
+  - { id: "trading:prep:prepare_when_calm", text: "Préparez-vous au calme.", author: "", weight: 86, tags: [trading, prep] }
+  - { id: "trading:risk:position_size_by_risk", text: "Dimensionnez en fonction du risque.", author: "", weight: 85, tags: [trading, sizing] }
+  - { id: "trading:edge:know_your_numbers", text: "Vos chiffres sont votre avantage.", author: "", weight: 85, tags: [trading, stats] }
+  - { id: "trading:setup:entry_exit_defined", text: "Définissez d'abord l'entrée et la sortie.", author: "", weight: 85, tags: [trading, setup] }
+  - { id: "trading:risk:risk_is_price", text: "Le risque est le prix de l'apprentissage.", author: "", weight: 85, tags: [trading, risk] }
+  - { id: "trading:liquidity:avoid_illiquid", text: "L'illiquidité est un risque.", author: "", weight: 84, tags: [trading, liquidity] }
+  - { id: "trading:review:postmortem_culture", text: "Les post-mortem favorisent la croissance.", author: "", weight: 84, tags: [trading, review] }

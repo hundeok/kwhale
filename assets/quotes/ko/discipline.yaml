@@ -1,0 +1,34 @@
+version: 1
+pack_id: headerquotes_discipline_ko
+locale: ko
+quotes:
+  - { id: "discipline:rules:follow_your_rules", text: "규칙을 지키는 사람이 이긴다.", author: "", weight: 95, tags: [discipline, rule] }
+  - { id: "discipline:consistency:keep_showing_up", text: "매일 나타나는 것이 실력이다.", author: "", weight: 94, tags: [discipline, consistency] }
+  - { id: "discipline:focus:protect_mornings", text: "아침의 황금 시간을 지켜라.", author: "", weight: 93, tags: [discipline, routine] }
+  - { id: "discipline:routine:win_the_day", text: "하루를 이기면 삶을 이긴다.", author: "", weight: 92, tags: [discipline, routine] }
+  - { id: "discipline:decision:systems_over_willpower", text: "의지보다 시스템.", author: "", weight: 92, tags: [discipline, systems] }
+  - { id: "discipline:emotion:pause_before_action", text: "행동 전 멈춤 한 번.", author: "", weight: 91, tags: [discipline, emotion] }
+  - { id: "discipline:limits:respect_your_limits", text: "한계를 존중하라.", author: "", weight: 90, tags: [discipline, limits] }
+  - { id: "discipline:inputs:control_inputs", text: "입력을 통제하면 결과가 달라진다.", author: "", weight: 90, tags: [discipline, inputs] }
+  - { id: "discipline:consistency:never_break_chain", text: "체인을 끊지 마라.", author: "", weight: 90, tags: [discipline, streak] }
+  - { id: "discipline:plan:plan_tomorrow_tonight", text: "내일은 오늘 밤에 설계하라.", author: "", weight: 89, tags: [discipline, planning] }
+  - { id: "discipline:priority:one_important_thing", text: "하루에 중요한 한 가지.", author: "", weight: 89, tags: [discipline, priority] }
+  - { id: "discipline:habits:identity_first", text: "습관은 정체성에서 시작된다.", author: "", weight: 88, tags: [discipline, habits] }
+  - { id: "discipline:friction:add_good_friction", text: "나쁜 습관엔 마찰을 더하라.", author: "", weight: 88, tags: [discipline, behavior] }
+  - { id: "discipline:friction:remove_bad_friction", text: "좋은 습관엔 마찰을 없애라.", author: "", weight: 88, tags: [discipline, behavior] }
+  - { id: "discipline:review:inspect_what_you_expect", text: "기대하는 만큼 점검하라.", author: "", weight: 87, tags: [discipline, review] }
+  - { id: "discipline:energy:sleep_is_strategy", text: "수면은 전략이다.", author: "", weight: 87, tags: [discipline, energy] }
+  - { id: "discipline:guard:fight_distractions", text: "산만함과 싸워라.", author: "", weight: 86, tags: [discipline, focus] }
+  - { id: "discipline:defaults:make_good_defaults", text: "좋은 기본값이 습관을 만든다.", author: "", weight: 86, tags: [discipline, defaults] }
+  - { id: "discipline:pace:slow_is_smooth", text: "천천히가 매끄럽다.", author: "", weight: 86, tags: [discipline, pacing] }
+  - { id: "discipline:ownership:own_the_day", text: "하루의 소유권을 가져라.", author: "", weight: 85, tags: [discipline, ownership] }
+  - { id: "discipline:resolve:do_it_especially_when", text: "특히 하기 싫을 때 해라.", author: "", weight: 85, tags: [discipline, resolve] }
+  - { id: "discipline:boundaries:protect_schedule", text: "일정에 경계선을 그어라.", author: "", weight: 84, tags: [discipline, boundaries] }
+  - { id: "discipline:compounding:tiny_daily_edge", text: "작은 일일 엣지가 쌓인다.", author: "", weight: 84, tags: [discipline, compounding] }
+  - { id: "discipline:attention:where_attention_goes", text: "주의가 가는 곳이 커진다.", author: "", weight: 84, tags: [discipline, attention] }
+  - { id: "discipline:checklist:checklists_reduce_errors", text: "체크리스트가 실수를 줄인다.", author: "", weight: 83, tags: [discipline, checklist] }
+  - { id: "discipline:trigger:use_if_then_plans", text: "IF-THEN 계획을 써라.", author: "", weight: 83, tags: [discipline, planning] }
+  - { id: "discipline:tracking:track_to_improve", text: "기록해야 개선된다.", author: "", weight: 83, tags: [discipline, tracking] }
+  - { id: "discipline:ego:humility_keeps_learning", text: "겸손이 배움을 지킨다.", author: "", weight: 82, tags: [discipline, ego] }
+  - { id: "discipline:reset:restart_quickly", text: "무너지면 빨리 재시작하라.", author: "", weight: 82, tags: [discipline, reset] }
+  - { id: "discipline:finish:done_is_habit", text: "끝내는 것도 습관이다.", author: "", weight: 82, tags: [discipline, finish] }

@@ -1,0 +1,13 @@
+version: 1
+pack_id: macro_sector_ko_v1
+locale: ko
+tags:
+  situation:
+    - { id: "situation:macro:rate_cut_hopes", text: "금리인하 기대감", weight: 64, group: "macro" }
+    - { id: "situation:macro:inflation_worry", text: "인플레 우려", weight: 62, group: "macro" }
+    - { id: "situation:sector:leader_rotation", text: "리더 교체 기류", weight: 60, group: "sector" }
+  thesis:
+    - { id: "thesis:macro:risk_on_rotation", text: "리스크온 섹터 유입", weight: 66, group: "macro" }
+    - { id: "thesis:sector:theme_consolidation", text: "테마 조정 후 재정비", weight: 62, group: "sector" }
+  action:
+    - { id: "action:macro:prefer_defensive", text: "수비 섹터 가중", weight: 60, group: "sizing" }

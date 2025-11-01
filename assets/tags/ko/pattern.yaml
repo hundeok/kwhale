@@ -1,0 +1,17 @@
+version: 1
+pack_id: pattern_ko_v1
+locale: ko
+tags:
+  situation:
+    - { id: "situation:pattern:first_support_ma", text: "이평 첫 지지", weight: 68, group: "pattern" }
+    - { id: "situation:pattern:prev_high_retest", text: "전고점 재테스트", weight: 66, group: "pattern" }
+    - { id: "situation:pattern:shakeout_then_reclaim", text: "털고 회복 패턴", weight: 70, group: "pattern" }
+    - { id: "situation:pattern:inside_day", text: "인사이드 데이", weight: 60, group: "pattern" }
+    - { id: "situation:pattern:flag_pennant", text: "플래그/페넌트", weight: 62, group: "pattern" }
+  thesis:
+    - { id: "thesis:pattern:mean_reversion_snap", text: "단기 과열 후 스냅백", weight: 72, group: "pattern" }
+    - { id: "thesis:pattern:trend_continuation", text: "추세 지속 전제", weight: 70, group: "pattern" }
+  action:
+    - { id: "action:pattern:buy_break_high", text: "전고 돌파 매수", weight: 72, group: "entry" }
+    - { id: "action:pattern:buy_reclaim_level", text: "레벨 회복 시 진입", weight: 68, group: "entry" }
+    - { id: "action:pattern:exit_if_fail_break", text: "돌파 실패 시 정리", weight: 74, group: "exit" }

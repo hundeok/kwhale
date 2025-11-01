@@ -1,0 +1,12 @@
+version: 1
+pack_id: volatility_ko_v1
+locale: ko
+tags:
+  situation:
+    - { id: "situation:vol:expansion", text: "변동성 확대 국면", weight: 66, group: "volatility" }
+    - { id: "situation:vol:contraction", text: "변동성 축소 구간", weight: 60, group: "volatility" }
+  thesis:
+    - { id: "thesis:vol:mean_revert_vol", text: "볼랜 변동 되돌림", weight: 62, group: "volatility" }
+  action:
+    - { id: "action:vol:wider_stop", text: "스탑 여유 폭 확대", weight: 66, group: "risk" }
+    - { id: "action:vol:smaller_size", text: "사이즈 축소", weight: 72, group: "sizing" }

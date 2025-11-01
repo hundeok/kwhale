@@ -1,0 +1,13 @@
+version: 1
+pack_id: flow_liquidity_ko_v1
+locale: ko
+tags:
+  situation:
+    - { id: "situation:flow:foreign_inflow", text: "외인 유입 감지", weight: 64, group: "flow" }
+    - { id: "situation:flow:inst_accumulate", text: "기관 누적 매수", weight: 62, group: "flow" }
+    - { id: "situation:liquidity:thin", text: "얕은 유동성(주의)", weight: 66, group: "liquidity" }
+  thesis:
+    - { id: "thesis:flow:smart_money_follow", text: "스마트머니 추종", weight: 64, group: "flow" }
+  action:
+    - { id: "action:liquidity:avoid_large_orders", text: "큰 주문 피하기", weight: 68, group: "liquidity" }
+    - { id: "action:liquidity:staggered_limits", text: "지정가 분산 배치", weight: 66, group: "liquidity" }

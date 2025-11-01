@@ -1,0 +1,3544 @@
+\n\n// ====== lib/domain/repositories/kw_repository.dart ======\n
+// lib/domain/repositories/kw_repository.dart
+
+import '../../core/common/kw_types.dart';
+import '../entities/asset.dart';
+import '../entities/person.dart';
+import '../entities/filing.dart';
+import '../entities/meta.dart';
+import '../entities/equity_holding.dart';
+
+/// KWRepository (도메인 중심 리포지토리)
+///
+/// 역할 두 가지:
+/// 1) 프레젠테이션이 바로 바인딩할 수 있는 VM 제공 (기존 코드 호환)
+/// 2) 도메인 엔티티(Person/Asset/Holding/FilingStub/Filing/SeedMeta) 직접 접근
+///
+/// ingest 파이프라인이 바뀌어도 앱 단은 이 인터페이스만 보면 된다.
+abstract class KWRepository {
+  // ---------------------------------------------------------------------------
+  // 0. 메타/상태
+  // ---------------------------------------------------------------------------
+
+  /// 현재 로컬에 ingest 되어 있는 시드 데이터의 메타정보
+  /// (버전/해시/카운트/부트스트랩 시각)
+  Future<SeedMeta?> getSeedMeta();
+
+  /// 현재 로컬이 특정 버전을 가지고 있는지 빠르게 체크할 때 사용
+  Future<bool> hasDatasetVersion(String version);
+
+  // ---------------------------------------------------------------------------
+  // 1. 대시보드 / 통계 (기존 VM 유지)
+  // ---------------------------------------------------------------------------
+
+  /// 홈 대시보드 풀 스냅샷.
+  ///
+  /// - 상단 요약 카드(overviewCards, averagesCards)
+  /// - 자산 구성 파이차트(assetComposition)
+  /// - 자산별 상위보유자 랭킹(topAssetRankings)
+  /// - 지역별 부동산 breakdown(realEstateAgg)
+  /// - 차량 통계(vehicleStats)
+  /// - 주석/면책(notes)
+  Future<DashboardSnapshotVM> loadDashboardSnapshot();
+
+  /// 부동산 지역 breakdown 전용
+  Future<RealEstateStatsVM> loadRealEstateStats();
+
+  /// 차량/이동자산 통계 전용
+  Future<VehicleStatsVM> loadVehicleStats();
+
+  /// 특정 자산 타입(예: "stock","building","land","digitalAsset"…) 상위 랭킹
+  Future<TopHoldingsSectionVM> loadTopHoldingsSection({
+    required String assetType,
+    int limit = 100,
+  });
+
+  // ---------------------------------------------------------------------------
+  // 2. 지도 / 공간 질의
+  // ---------------------------------------------------------------------------
+
+  /// 지도 클러스터 핀 질의.
+  ///
+  /// - bbox, zoom으로 GeoPin[]
+  /// - typeName이 주어지면 asset.type == typeName 인 것만 포함
+  Future<List<GeoPin>> queryMapByBBox(
+    BBox bbox, {
+    int zoom = 12,
+    String? typeName,
+  });
+
+  // ---------------------------------------------------------------------------
+  // 3. 검색
+  // ---------------------------------------------------------------------------
+
+  /// 전역 검색.
+  /// 인물 / 자산 / 보유 종목(holding)에서 부분일치.
+  /// 섹션별 최대 limitPerSection개씩.
+  Future<SearchResult> search(
+    String q, {
+    int limitPerSection = 30,
+  });
+
+  // ---------------------------------------------------------------------------
+  // 4. 엔티티 단일/컬렉션 접근
+  // ---------------------------------------------------------------------------
+
+  /// 🆕 전체 자산 풀스캔 (리스트 페이지 / 캐시 구축용)
+  ///
+  /// - ingest 때 Hive/Isar에 모두 들어가 있다는 전제
+  /// - 정렬/필터는 상위(usecase/UI)에서 처리
+  /// - 대량일 수 있으니 구현체에서는 lazy / chunk 로딩 고려
+  Future<List<Asset>> getAllAssets();
+
+  /// 🆕 전체 신고서 풀스캔 (리스트 페이지 / 디버그용)
+  ///
+  /// - FilingStub → FilingVM 변환까지 해서 바로 쓸 수 있게
+  /// - 사람이 많은 프로젝트니까 limit 필요하면 나중에 시그니처 확장
+  Future<List<FilingVM>> getAllFilings();
+
+  /// 사람 단일 조회
+  Future<Person?> getPersonById(String personId);
+
+  /// 사람 요약 스냅샷 (이번판 추가)
+  ///
+  /// - person 본체
+  /// - 최근 신고 시점
+  /// - 자산 개수
+  /// - 지역 힌트
+  /// 등을 한 번에.
+  Future<PersonSnapshotVM?> loadPersonSnapshot(String personId);
+
+  /// 간단한 필터 기반 사람 목록 (org/title/role 일부일치)
+  Future<List<Person>> listPersons({
+    String? org,
+    String? title,
+    String? role,
+    int limit = 200,
+  });
+
+  /// 자산 단일 레코드 (미니멈).
+  /// valuation/detail/address/좌표 등 Asset 엔티티 그대로.
+  Future<Asset?> getAssetById(String assetId);
+
+  /// 특정 신고서(filingId)에 속한 모든 자산
+  Future<List<Asset>> listAssetsByFiling(String filingId);
+
+  /// 특정 사람(personId)이 가진(신고한) 모든 자산 (기존 시그니처)
+  Future<List<Asset>> listAssetsByPerson(String personId);
+
+  /// ✅ 유즈케이스 전용 alias (현 구조와 동일 데이터)
+  /// 구현에서는 listAssetsByPerson(...)을 그대로 호출해도 된다.
+  Future<List<Asset>> getAssetsByPerson(String personId);
+
+  /// 홀딩(증권·세부내역) 단일
+  Future<Holding?> getHoldingById(String holdingId);
+
+  /// 하나의 자산에 매달려 있는 모든 holding (주식/채권/펀드 등)
+  Future<List<Holding>> listHoldingsByAsset(String assetId);
+
+  /// 신고서 메타(FilingStub) → 로컬 Hive filings 박스랑 1:1
+  Future<FilingStub?> getFilingStub(String filingId);
+
+  /// 사람 기준으로 해당 사람이 낸 신고서들 (기존 시그니처)
+  Future<List<FilingStub>> listFilingsByPerson(String personId);
+
+  /// ✅ 유즈케이스 전용 VM 버전
+  /// (UI에서 바로 쓸 수 있는 FilingVM 리스트)
+  Future<List<FilingVM>> getFilingsByPerson(String personId);
+
+  /// 뉴스/공시/리포트 등 리치 문서
+  Future<Filing?> getFiling(String filingId);
+
+  /// 여러 조건으로 신고서 목록 가져오기
+  Future<List<Filing>> listFilings({
+    String? personId,
+    String? assetId,
+    FilingType? type,
+    int limit = 100,
+  });
+
+  // ---------------------------------------------------------------------------
+  // 5. 자산 상세 뷰모델
+  // ---------------------------------------------------------------------------
+
+  /// 자산 상세 확장형.
+  ///
+  /// - asset 본체
+  /// - holdings
+  /// - ownerPersons
+  /// - filingMeta
+  Future<AssetDetailVM?> loadAssetDetail(String assetId);
+}
+\n\n// ====== lib/domain/usecases/person_usecases.dart ======\n
+// lib/domain/usecases/person_usecases.dart
+
+import '../repositories/kw_repository.dart';
+import '../../core/common/kw_types.dart'; // PersonSnapshotVM, FilingVM 등
+import '../entities/asset.dart';
+
+/// 사람 요약(프로필) 로더
+class LoadPersonSnapshotUseCase {
+  final KWRepository _repo;
+  const LoadPersonSnapshotUseCase(this._repo);
+
+  Future<PersonSnapshotVM?> call(String personId) {
+    return _repo.loadPersonSnapshot(personId);
+  }
+}
+
+/// 사람 → 자산 리스트
+class GetPersonAssetsUseCase {
+  final KWRepository _repo;
+  const GetPersonAssetsUseCase(this._repo);
+
+  Future<List<Asset>> call(String personId) {
+    // repo 쪽에서 listAssetsByPerson / getAssetsByPerson 둘 중 하나 구현돼 있음
+    return _repo.getAssetsByPerson(personId);
+  }
+}
+
+/// 사람 → 신고서(VM) 리스트
+class GetPersonFilingsUseCase {
+  final KWRepository _repo;
+  const GetPersonFilingsUseCase(this._repo);
+
+  Future<List<FilingVM>> call(String personId) {
+    return _repo.getFilingsByPerson(personId);
+  }
+}
+\n\n// ====== lib/domain/usecases/search_usecase.dart ======\n
+// lib/domain/usecases/search_usecases.dart
+//
+// 전역 검색 유즈케이스
+//
+// 목적:
+// - 사람 / 자산 / holding(종목명 등)을 부분일치로 찾는다.
+// - 결과는 SearchResult(persons[], assets[], holdings[])로 분리돼 온다.
+// - 뷰모델/위젯에서는 Repo를 몰라도 되고 이 유즈케이스만 DI 받아서 call(...) 하면 끝.
+//
+// 여기서 하는 일:
+// 1) 입력 문자열 정규화 (trim, 중간 공백 정리 정도)
+// 2) 빈 문자열 or 너무 짧은 문자열 방어
+// 3) 나중에 추천 키워드 로깅 / A/B 실험 / 최근검색어 저장 같은 거 껴넣을 자리 확보
+//
+// by dorabang 🐸
+
+import '../repositories/kw_repository.dart';
+import '../../core/common/kw_types.dart';
+
+/// 전역 검색
+///
+/// 사용 예:
+/// ```dart
+/// final result = await searchUseCase('강남 아파트');
+/// // result.persons ...
+/// // result.assets ...
+/// // result.holdings ...
+/// ```
+///
+/// [limitPerSection]은 섹션별 상한 (기본 30).
+class SearchGlobalUseCase {
+  final KWRepository _repo;
+
+  const SearchGlobalUseCase(this._repo);
+
+  Future<SearchResult> call(
+    String query, {
+    int limitPerSection = 30,
+  }) async {
+    // 1) 입력 정규화
+    //    - 앞뒤 공백 제거
+    //    - 중간에 \n, \t 들어와도 한 칸으로
+    final q = query
+        .replaceAll('\n', ' ')
+        .replaceAll('\t', ' ')
+        .trim()
+        .replaceAll(RegExp(r'\s+'), ' ');
+
+    // 2) 빈 검색어면 바로 빈 결과
+    if (q.isEmpty) {
+      return const SearchResult(
+        persons: [],
+        assets: [],
+        holdings: [],
+      );
+    }
+
+    // 3) 너무 짧은 검색어(1글자) 방어
+    //    → 이건 네 정책에 따라 바꿔라.
+    //    지금은 1글자는 그냥 빈 결과 돌리고,
+    //    2글자 이상부터 실제 검색 태운다.
+    if (q.length < 2) {
+      return const SearchResult(
+        persons: [],
+        assets: [],
+        holdings: [],
+      );
+    }
+
+    // 4) 실제 검색
+    return _repo.search(
+      q,
+      limitPerSection: limitPerSection,
+    );
+  }
+}
+\n\n// ====== lib/domain/usecases/load_dashboard_usecase.dart ======\n
+// lib/domain/usecases/load_dashboard_snapshot_usecase.dart
+
+import '../repositories/kw_repository.dart';
+import '../../core/common/kw_types.dart';
+
+/// 홈/대시보드 화면 전체에 필요한 스냅샷을 불러오는 유즈케이스.
+///
+/// 이 유즈케이스는 Presentation(ViewModel/UI)이
+///   - statsBox 구조
+///   - 로컬 Hive 스키마
+///   - 인덱스 규약
+/// 이런 내부 디테일 전혀 몰라도 되게 한다.
+///
+/// 반환값 DashboardSnapshotVM 안에는:
+///   - overviewCards / averagesCards (상단 카드 숫자들)
+///   - assetComposition (자산 비중 파이차트 + 상세 리스트)
+///   - topAssetRankings (자산별 최상위 보유자 카드들)
+///   - realEstateAgg (지역별 부동산 breakdown 테이블 데이터)
+///   - vehicleStats (차량 통계 블럭)
+///   - notes (하단 주석/면책)
+///
+/// 필요 시 여기서 캐싱, 정렬, 포맷(normalization) 등을 추가할 수 있다.
+/// 현재는 repo 그대로 pass-through 하되, 최소 방어만 한다.
+class LoadDashboardSnapshotUseCase {
+  final KWRepository _repo;
+
+  const LoadDashboardSnapshotUseCase(this._repo);
+
+  Future<DashboardSnapshotVM> call() async {
+    final snap = await _repo.loadDashboardSnapshot();
+
+    // 후처리/방어 예시:
+    // - null 리스트를 빈 리스트로 강제 (repo가 이미 보장하지만 double-safety)
+    // - topAssetRankings 정렬 규칙 고정 (amount 내림차순)
+    // - realEstateAgg 정렬 규칙 고정 (totalValuation 내림차순)
+    //
+    // 이렇게 하면 UI는 "정렬은 항상 여기 UseCase가 해준다"고 믿고 그냥 바인딩 가능.
+
+    final sortedTopAssetRankings = List<Map<String, dynamic>>.from(
+      snap.topAssetRankings,
+    )..sort((a, b) {
+        final av = _asInt(a['amount']);
+        final bv = _asInt(b['amount']);
+        return bv.compareTo(av); // desc
+      });
+
+    final sortedRealEstateAgg = List<Map<String, dynamic>>.from(
+      snap.realEstateAgg,
+    )..sort((a, b) {
+        final av = _asInt(a['totalValuation']);
+        final bv = _asInt(b['totalValuation']);
+        return bv.compareTo(av); // desc
+      });
+
+    return DashboardSnapshotVM(
+      exportDate: snap.exportDate,
+      totalPersons: snap.totalPersons,
+      overviewCards: snap.overviewCards,
+      averagesCards: snap.averagesCards,
+      assetComposition: snap.assetComposition,
+      topAssetRankings: sortedTopAssetRankings,
+      realEstateAgg: sortedRealEstateAgg,
+      vehicleStats: snap.vehicleStats,
+      notes: snap.notes,
+    );
+  }
+
+  // 작은 헬퍼: dynamic → int
+  int _asInt(dynamic v) {
+    if (v is num) return v.toInt();
+    return int.tryParse('${v ?? ''}') ?? 0;
+  }
+}
+\n\n// ====== lib/domain/usecases/bootstrap_usecase.dart ======\n
+// lib/domain/usecases/bootstrap_usecase.dart
+
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/services/hive_service.dart';
+import '../../core/config/app_config.dart';
+import '../../data/datasources/kw_local_ds.dart';
+import '../../data/datasources/kw_ingest_ds.dart';
+import '../../domain/entities/meta.dart';
+
+/// BootstrapUseCase
+///
+/// 앱 기동 시 1회(or 재개 시 필요할 때) 실행해서
+/// 로컬 DB(Hive)와 시드 데이터(kwhale_data.json)를 동기화한다.
+///
+/// 하는 일:
+/// 1. HiveService 는 이미 init() 끝났다고 가정 (main() 선행)
+/// 2. KWLocalDS.init() -> K-Whale 박스 오픈 + 스키마 버전 확인/초기화
+/// 3. seedMeta(로컬) vs 번들 metadata 비교 -> ingest 필요 여부 판단
+/// 4. 필요 시 ingestFromAssets() 전체 인제스트
+/// 5. warmup()으로 첫 화면 체감속도 개선용 데이터 미리 로드
+///
+/// 일반 호출 예시 (부트스트랩 화면 등):
+///
+///   final usecase = ref.read(bootstrapUseCaseProviderOverrideSafe);
+///   await usecase(); // 완료 후 홈 진입 등
+///
+/// ※ 중요:
+/// BootstrapUseCase 자체는 동기 생성자지만,
+/// 내부에서 call()은 async다.
+/// call()은 UI progress 콜백(onStatus)도 받을 수 있다.
+class BootstrapUseCase {
+  final HiveService _hive;
+  final AppConfig _config;
+  final KWLocalDS _local;
+  final KWIngestDS _ingest;
+
+  BootstrapUseCase({
+    required HiveService hive,
+    required AppConfig config,
+    required KWLocalDS local,
+    required KWIngestDS ingest,
+  })  : _hive = hive,
+        _config = config,
+        _local = local,
+        _ingest = ingest;
+
+  /// 실제 부트스트랩 실행 엔트리
+  ///
+  /// onStatus(stage, progress[0~1])로 단계별 진행률을 끊어서 전달 가능.
+  ///
+  /// 단계(stage) 예:
+  ///   'open_boxes', 'check_version', 'ingest', 'warmup', 'done'
+  Future<void> call({
+    void Function(String stage, double progress)? onStatus,
+  }) async {
+    final startedAt = DateTime.now();
+
+    void report(String stage, double progress) {
+      // stage: 'open_boxes', 'check_version', 'ingest', 'warmup', 'done'
+      if (onStatus != null) {
+        onStatus(stage, progress.clamp(0.0, 1.0));
+      }
+      debugPrint(
+        '[Bootstrap] $stage (${(progress * 100).toStringAsFixed(0)}%)',
+      );
+    }
+
+    // 0. HiveService 상태 가드 (main 쪽에서 미리 init() 안 했으면 경고만)
+    if (!_hiveInitialized()) {
+      debugPrint(
+        '[Bootstrap] WARNING: HiveService not initialized before bootstrap.',
+      );
+    }
+
+    // 1. K-Whale 박스 오픈 + 스키마 버전 확인 (필요 시 clearAll)
+    report('open_boxes', 0.05);
+    await _local.init(); // openKWhaleBoxes() + schema version check 등
+
+    // 2. 현재 로컬 데이터 vs 번들 비교
+    report('check_version', 0.10);
+    final needIngest = await _ingest.needsIngest();
+
+    // 3. 필요하면 전체 인제스트
+    if (needIngest) {
+      debugPrint(
+        '[Bootstrap] ingest required → running ingestFromAssets',
+      );
+      report('ingest', 0.20);
+
+      final ingestReport = await _ingest.ingestFromAssets(
+        onProgress: ({required int processed, required int total}) {
+          // processed/total을 0.2~0.8 사이의 progress로 매핑해줌
+          final frac = total == 0 ? 0.0 : processed / total;
+          final scaled = 0.20 + frac * 0.60; // 20%~80%
+          report('ingest', scaled);
+        },
+      );
+
+      debugPrint('[Bootstrap] ingest done: $ingestReport');
+    } else {
+      debugPrint(
+        '[Bootstrap] ingest not needed (already up to date)',
+      );
+    }
+
+    // 4. warmup: 첫 화면에서 바로 쓸 핵심 데이터 한번 터치해
+    //    cold read penalty 줄이기
+    report('warmup', 0.90);
+    await _warmup();
+
+    // 5. 완료
+    report('done', 1.0);
+
+    final elapsed = DateTime.now().difference(startedAt);
+    debugPrint(
+      '[Bootstrap] ✅ completed in ${elapsed.inMilliseconds}ms',
+    );
+  }
+
+  /// 간단한 warmup 루틴.
+  ///
+  /// 목적:
+  /// - 앱 첫 화면(대시보드 등)에서 바로 쓸 것들을 미리 읽어
+  ///   Hive cold read를 한 번 치워둔다.
+  ///
+  /// 실패는 무시한다(앱 죽이면 안 되니까).
+  Future<void> _warmup() async {
+    try {
+      // 1) seedMeta 한 번 읽어보기
+      final meta = await _local.getSeedMeta();
+      debugPrint(
+        '[Bootstrap] warmup meta.version: ${meta?.version ?? "null"}',
+      );
+
+      // 2) 대시보드 스냅샷 미리 터치
+      final dash = _local.stats.get('latest');
+      debugPrint(
+        '[Bootstrap] warmup dashboard snapshot exists? ${dash != null}',
+      );
+
+      // 3) 상위 랭킹/탑 홀딩스 등 미리 로딩하고 싶으면
+      //    _local.warmupTopData() / buildSearchIndexIfNeeded() 등에 위임할 수 있다.
+      // await _local.warmupTopData();
+      // await _local.buildSearchIndexIfNeeded();
+    } catch (e) {
+      debugPrint('[Bootstrap] warmup skipped due to error: $e');
+    }
+  }
+
+  bool _hiveInitialized() {
+    // HiveService 쪽이 이미 init() / openKWhaleBoxes()가 끝났는지
+    // 대충이라도 감지하려고 kwOpened 같은 getter를 쓴다.
+    //
+    // 실제론 main()에서:
+    //   final hive = HiveService();
+    //   await hive.init();
+    //   await hive.openKWhaleBoxes();
+    //
+    // 이런 식으로 먼저 준비해두는 게 "정석"이고,
+    // 여기서 false 떠도 부트스트랩은 시도는 할 거다.
+    try {
+      return _hive.kwOpened;
+    } catch (_) {
+      return false;
+    }
+  }
+}
+
+/// ⚠ WARNING / 매우 중요 ⚠
+///
+/// 이 Provider는 "직접 watch해서 바로 쓰는 용도"가 아니다.
+///
+/// - bootstrapUseCaseProvider는 기본 구현이 `throw UnimplementedError`.
+///   즉, override 안 하면 ref.watch(...) 시점에 바로 크래시 나도록
+///   '일부러 그렇게' 만들어져 있다.
+///
+/// 왜 이렇게 했나?
+/// - BootstrapUseCase를 만들려면 async 의존성(AppConfig, KWLocalDS, KWIngestDS 등)을
+///   전부 resolve 해야 하는데, Provider (동기) 안에서는 `await`가 불가능.
+/// - 그래서 앱의 실제 main() 또는 BootstrapPage에서 준비된 인스턴스로
+///   overrideWithValue(...) 해서 써야 한다.
+///
+/// 사용 예(권장):
+///
+///   // main()에서:
+///   final hive = HiveService();
+///   await hive.init();
+///   await hive.openKWhaleBoxes();
+///
+///   final cfg    = await AppConfig.initFromEnvironment();
+///   final local  = KWLocalDS(hive); await local.init();
+///   final ingest = KWIngestDS(local);
+///
+///   runApp(
+///     ProviderScope(
+///       overrides: [
+///         bootstrapUseCaseProvider.overrideWithValue(
+///           BootstrapUseCase(
+///             hive: hive,
+///             config: cfg,
+///             local: local,
+///             ingest: ingest,
+///           ),
+///         ),
+///       ],
+///       child: MyApp(),
+///     ),
+///   );
+///
+/// 그리고 나서 부트스트랩 화면에서:
+///
+///   final bootstrap = ref.read(bootstrapUseCaseProvider);
+///   await bootstrap(); // 완료되면 홈으로 이동
+///
+/// 이 흐름을 안 지키면, ref.watch(bootstrapUseCaseProvider) 하는 순간
+/// 아래 throw가 그대로 실행돼서 터진다.
+/// 의도된 크래시다. override 안 하면 안 된다.
+final bootstrapUseCaseProvider = Provider<BootstrapUseCase>((ref) {
+  throw UnimplementedError(
+    'bootstrapUseCaseProvider 의 기본 구현은 의도적으로 비어있습니다.\n'
+    '→ 이 Provider는 반드시 ProviderScope.overrideWithValue(...) 로 실제 인스턴스를 주입해서 써야 합니다.\n'
+    '→ override 없이 ref.watch()/ref.read() 하면 여기서 크래시 납니다 (의도된 방어 장치).',
+  );
+});
+
+
+/// 참고: override 없이(테스트 등) 직접 조립하고 싶다면?
+///
+/// 부트스트랩 전용 화면에서 비동기 의존성들을 전부 resolve 한 다음,
+/// 그 자리에서 BootstrapUseCase(...)를 new 해서 쓰면 된다. 예:
+///
+///   final hive   = ref.watch(kwHiveServiceProvider);
+///   final cfg    = ref.watch(appConfigProvider).maybeWhen(
+///                    data: (v) => v,
+///                    orElse: () => null,
+///                  );
+///   final local  = ref.watch(kwLocalDsProvider).maybeWhen(
+///                    data: (v) => v,
+///                    orElse: () => null,
+///                  );
+///   final ingest = ref.watch(kwIngestProvider).maybeWhen(
+///                    data: (v) => v,
+///                    orElse: () => null,
+///                  );
+///
+///   if (cfg != null && local != null && ingest != null) {
+///     final usecase = BootstrapUseCase(
+///       hive: hive,
+///       config: cfg,
+///       local: local,
+///       ingest: ingest,
+///     );
+///     await usecase(); // 끝나면 홈으로 pushReplacement
+///   }
+///
+/// 위 패턴은 splash/bootstrap 전용 페이지 안에서만 직접 써도 된다.
+/// 일반 화면(shared provider)에서는 override 방식이 더 깔끔하다.
+\n\n// ====== lib/domain/usecases/dashboard_usecases.dart ======\n
+// lib/domain/usecases/dashboard_usecases.dart
+//
+// 대시보드 / 통계 / 랭킹 전용 유즈케이스 묶음
+//
+// 목적:
+// - 홈 대시보드, 부동산 탭, 차량 탭, 자산유형별 랭킹 탭이
+//   리포지토리를 직접 몰라도 되게 하기 위함.
+// - 이후에 캐싱(A/B), soft-filter, 실험용 덮어쓰기 넣으려면
+//   프레젠테이션 말고 여기서 먼저 가로챈다.
+//
+// 의존:
+// - lib/domain/repositories/kw_repository.dart
+// - lib/core/common/kw_types.dart
+//
+// by dorabang 🐸
+
+import '../repositories/kw_repository.dart';
+import '../../core/common/kw_types.dart';
+import '../entities/meta.dart';
+
+/// ===============================
+/// 0. 메타 / 버전 체크 유즈케이스
+/// ===============================
+
+/// 현재 로컬에 ingest 되어 있는 시드 메타 한 번에 가져오기.
+///
+/// - version
+/// - exportedAt
+/// - counts ...
+///
+/// 앱 첫 화면 진입 전에 "내가 지금 어떤 덤프 들고 있음?" 확인할 때 사용.
+class GetSeedMetaUseCase {
+  final KWRepository _repo;
+  const GetSeedMetaUseCase(this._repo);
+
+  Future<SeedMeta?> call() {
+    return _repo.getSeedMeta();
+  }
+}
+
+/// "이 버전 있냐?" 빠른 체크용.
+///
+/// 새 덤프를 받아야 하는지, 그냥 캐시로 가도 되는지 판단할 때 씀.
+class HasDatasetVersionUseCase {
+  final KWRepository _repo;
+  const HasDatasetVersionUseCase(this._repo);
+
+  Future<bool> call(String version) {
+    return _repo.hasDatasetVersion(version);
+  }
+}
+
+/// ===============================
+/// 1. 대시보드 전부 한 방
+/// ===============================
+
+/// 홈/메인 대시보드 전체 스냅샷 로더.
+///
+/// DashboardSnapshotVM 안에는
+///  - overviewCards / averagesCards
+///  - assetComposition
+///  - topAssetRankings
+///  - realEstateAgg
+///  - vehicleStats
+///  - notes
+/// 이 전부 들어있다.
+///
+/// 이 한 덩어리만 호출하면 홈 화면을 다 그릴 수 있게 설계.
+class LoadDashboardSnapshotUseCase {
+  final KWRepository _repo;
+
+  const LoadDashboardSnapshotUseCase(this._repo);
+
+  Future<DashboardSnapshotVM> call() async {
+    return _repo.loadDashboardSnapshot();
+  }
+}
+
+/// ===============================
+/// 1-1. 대시보드 부분 슬라이서들
+/// ===============================
+
+/// "대시보드에서 파이차트만 필요해" 같은 상황용.
+/// 내부적으로는 전체를 불러서 assetComposition 만 떼준다.
+class LoadDashboardAssetCompositionUseCase {
+  final KWRepository _repo;
+  const LoadDashboardAssetCompositionUseCase(this._repo);
+
+  Future<List<Map<String, dynamic>>> call() async {
+    final dash = await _repo.loadDashboardSnapshot();
+    return dash.assetComposition;
+  }
+}
+
+/// "대시보드에서 자산별 TOP 카드만 필요해" 같은 상황용.
+class LoadDashboardTopAssetRankingsUseCase {
+  final KWRepository _repo;
+  const LoadDashboardTopAssetRankingsUseCase(this._repo);
+
+  Future<List<Map<String, dynamic>>> call() async {
+    final dash = await _repo.loadDashboardSnapshot();
+    return dash.topAssetRankings;
+  }
+}
+
+/// ===============================
+/// 2. 부동산 전용
+/// ===============================
+
+/// 부동산 지역 breakdown 테이블 전용 로더.
+///
+/// RealEstateStatsVM.rows =
+///   [ { regionName, assetCount, personCount, totalValuation }, ... ]
+///
+/// "부동산 탭"이나 "지역별 상세보기" 화면은
+/// 이 유즈케이스만 의존하면 된다.
+class LoadRealEstateStatsUseCase {
+  final KWRepository _repo;
+
+  const LoadRealEstateStatsUseCase(this._repo);
+
+  Future<RealEstateStatsVM> call() async {
+    return _repo.loadRealEstateStats();
+  }
+}
+
+/// ===============================
+/// 3. 차량/이동자산 전용
+/// ===============================
+
+/// 차량 통계 전용 로더.
+///
+/// VehicleStatsVM 안에는:
+///  - totalVehicles / totalOwners / avgVehiclesPerOwner
+///  - totalVehicleValue
+///  - maxHolderName / maxHolderCount / maxHolderOrgTitle
+///  - avgCarValue
+///  - mostExpensiveCar / cheapestCar
+/// 가 포함된다.
+///
+/// 차량 탭(또는 대시보드 일부 카드)이 이걸 쓴다.
+class LoadVehicleStatsUseCase {
+  final KWRepository _repo;
+
+  const LoadVehicleStatsUseCase(this._repo);
+
+  Future<VehicleStatsVM> call() async {
+    return _repo.loadVehicleStats();
+  }
+}
+
+/// ===============================
+/// 4. 자산유형별 랭킹
+/// ===============================
+
+/// 특정 자산 타입(예: "realEstate", "securities", "digitalAssets", "crypto"...)
+/// 상위 랭킹 섹션 로더.
+///
+/// TopHoldingsSectionVM:
+///   - assetType
+///   - items[i] = { label, holders, totalValuation }
+///
+/// 홈 대시보드의 "자산별 순위"에서
+/// "더보기" 눌러서 진입하는 랭킹 상세 화면이 바로 이걸 쓴다고 보면 된다.
+class LoadTopHoldingsSectionUseCase {
+  final KWRepository _repo;
+
+  const LoadTopHoldingsSectionUseCase(this._repo);
+
+  Future<TopHoldingsSectionVM> call({
+    required String assetType,
+    int limit = 100,
+  }) async {
+    return _repo.loadTopHoldingsSection(
+      assetType: assetType,
+      limit: limit,
+    );
+  }
+}
+\n\n// ====== lib/domain/usecases/usecases.dart ======\n
+// lib/domain/usecases/usecases.dart
+//
+// 하나만 import해서 모든 유즈케이스를 쓰고 싶을 때를 위한 barrel.
+// 예)
+//   import 'package:app/domain/usecases/usecases.dart';
+//   final uc = LoadDashboardSnapshotUseCase(...);
+
+export 'dashboard_usecases.dart'
+    show
+        LoadDashboardSnapshotUseCase,
+        LoadRealEstateStatsUseCase,
+        LoadVehicleStatsUseCase,
+        LoadTopHoldingsSectionUseCase;
+
+export 'map_usecase.dart' show QueryMapBBoxUseCase;
+
+export 'search_usecase.dart' show SearchGlobalUseCase;
+
+export 'asset_usecases.dart'
+    show
+        GetAssetUseCase,
+        LoadAssetDetailUseCase,
+        GetAllAssetsUseCase; // ✅ 전체 자산 조회도 노출
+
+// 👇 인물 축
+export 'person_usecases.dart'
+    show
+        LoadPersonSnapshotUseCase,
+        GetPersonAssetsUseCase,
+        GetPersonFilingsUseCase;
+
+// 👇 신고서 축
+export 'filing_usecase.dart'
+    show
+        LoadAllFilingsUseCase,
+        LoadFilingsByPersonUseCase,
+        LoadFilingDetailUseCase,
+        ListFilingsUseCase;
+\n\n// ====== lib/domain/usecases/asset_usecases.dart ======\n
+// lib/domain/usecases/asset_usecases.dart
+
+import '../repositories/kw_repository.dart';
+import '../../domain/entities/asset.dart';
+import '../../core/common/kw_types.dart';
+
+/// ======================================================
+/// 자산 / 인물 연계 유즈케이스 최종형
+/// ======================================================
+///
+/// 이 파일 하나만 import 해서 아래 전부 쓸 수 있게 설계:
+/// - GetAllAssetsUseCase            : 전체 자산 목록(리스트/검색 초기 데이터용)
+/// - GetAssetUseCase                : 자산 라이트 조회
+/// - LoadAssetDetailUseCase         : 자산 상세(holding, owner, filing 메타 포함)
+/// - LoadAssetsByPersonUseCase      : 사람 기준 → 이 사람이 가진/신고한 자산들
+/// - LoadFilingsByPersonUseCase     : 사람 기준 → 신고 타임라인
+/// - LoadPersonSnapshotUseCase      : 사람 1명 요약(people header 용)
+///
+/// 레포지토리 단에서 이미 인덱스가 준비돼 있어야 한다:
+///  - asset_by_person:<personId>
+///  - filing_by_person:<personId>
+///  - persons box 에 personId → Map 저장됨
+///
+/// 지금 코어/데이터에 깔아둔 인덱스를 “위에서” 쓰려는 목적이니까
+/// 이 구조가 맞다.
+
+/// ------------------------------------------------------
+/// 0) 전체 자산 목록
+/// ------------------------------------------------------
+///
+/// 리스트 페이지(AssetListPage)에서 전역으로 한 방에 읽어올 때 사용.
+/// 레포지토리에서 Hive 풀스캔 or 인덱스 조회하도록 만들어둔 걸
+/// 그냥 여기서 감싸주는 역할만 한다.
+///
+/// ⚠️ DI 쪽에서 이 이름으로 import 하니까
+///     반드시 GetAllAssetsUseCase 로 맞춘다.
+class GetAllAssetsUseCase {
+  final KWRepository _repo;
+
+  const GetAllAssetsUseCase(this._repo);
+
+  Future<List<Asset>> call() {
+    return _repo.getAllAssets();
+  }
+}
+
+/// ------------------------------------------------------
+/// 1) 자산 라이트 조회
+/// ------------------------------------------------------
+/// 지도 핀, 검색 결과 미리보기, 자산 카드 등에서
+/// “이 자산 하나만 주세요” 할 때 쓰는 가장 가벼운 형태.
+class GetAssetUseCase {
+  final KWRepository _repo;
+
+  const GetAssetUseCase(this._repo);
+
+  Future<Asset?> call(String assetId) async {
+    if (assetId.isEmpty) return null;
+    return _repo.getAssetById(assetId);
+  }
+}
+
+/// ------------------------------------------------------
+/// 2) 자산 풀 디테일 조회
+/// ------------------------------------------------------
+///
+/// AssetDetailVM 안에는:
+///  - asset           : Asset (기본 정보)
+///  - holdings[]      : 이 자산 밑에 매핑된 종목/지분
+///  - ownerPersons[]  : 실제 소유자(본인/배우자 등) 요약
+///  - filingMeta      : 신고서 id / 신고일자
+///
+/// 상세 페이지는 이거 한 번만 호출하면 끝.
+class LoadAssetDetailUseCase {
+  final KWRepository _repo;
+
+  const LoadAssetDetailUseCase(this._repo);
+
+  Future<AssetDetailVM?> call(String assetId) async {
+    if (assetId.isEmpty) return null;
+    return _repo.loadAssetDetail(assetId);
+  }
+}
+
+/// ------------------------------------------------------
+/// 3) 사람 기준 자산 목록
+/// ------------------------------------------------------
+///
+/// personId → 이 사람이 신고한/소유한 자산들을 전부 뽑아오고 싶을 때.
+/// 예: 사람 디테일 페이지에서 “보유 자산” 탭.
+class LoadAssetsByPersonUseCase {
+  final KWRepository _repo;
+
+  const LoadAssetsByPersonUseCase(this._repo);
+
+  Future<List<Asset>> call(String personId) async {
+    if (personId.isEmpty) return const <Asset>[];
+    return _repo.getAssetsByPerson(personId);
+  }
+}
+
+/// ------------------------------------------------------
+/// 4) 사람 기준 신고 타임라인
+/// ------------------------------------------------------
+///
+/// ingest 시점에 이미
+///   filing_by_person:<personId>
+/// 인덱스를 저장해뒀으니까,
+/// 여기서는 그걸 그대로 끌어다 쓰는 유즈케이스만 있으면 된다.
+///
+/// UI에서는 이렇게 쓰면 됨:
+///   final filings = await loadFilingsByPersonUC(personId);
+///   → List<FilingVM> 뿌리기
+class LoadFilingsByPersonUseCase {
+  final KWRepository _repo;
+
+  const LoadFilingsByPersonUseCase(this._repo);
+
+  Future<List<FilingVM>> call(String personId) async {
+    if (personId.isEmpty) return const <FilingVM>[];
+    return _repo.getFilingsByPerson(personId);
+  }
+}
+
+/// ------------------------------------------------------
+/// 5) 사람 스냅샷(헤더용)
+/// ------------------------------------------------------
+///
+/// 사람 디테일 진입할 때 가장 먼저 필요한 건
+///  - 이 사람 기본 정보(PersonVM)
+///  - 이 사람이 가진 자산 개수 / 지역 힌트
+///  - 가장 최근 신고일(있으면)
+/// 같은 것들이다.
+///
+/// 이 유즈케이스는 그걸 “한 번에” 가져오도록 묶어둔 것.
+/// 실제 구현은 리포지토리에서 여러 소스를 합칠 거라고 보면 됨.
+class LoadPersonSnapshotUseCase {
+  final KWRepository _repo;
+
+  const LoadPersonSnapshotUseCase(this._repo);
+
+  Future<PersonSnapshotVM?> call(String personId) async {
+    if (personId.isEmpty) return null;
+    return _repo.loadPersonSnapshot(personId);
+  }
+}
+\n\n// ====== lib/domain/usecases/map_usecase.dart ======\n
+// lib/domain/usecases/map_usecases.dart
+//
+// 지도 / 클러스터 핀 유즈케이스 모음
+//
+// 목적:
+// - 지도 탭 / 자산 맵 화면에서 현재 뷰포트(BBox)에 해당하는 핀(GeoPin[])만
+//   깔끔하게 받아오도록 얇은 유즈케이스를 제공.
+// - 프레젠테이션 레이어는 KWRepository를 몰라도 되고,
+//   이 유즈케이스만 DI 받아서 call(...) 하면 된다.
+//
+// by dorabang 🐸
+
+import '../repositories/kw_repository.dart';
+import '../../core/common/kw_types.dart';
+import '../../data/constants/index_keys.dart'; // tileZoomDefault
+
+/// ===============================
+/// 1. BBox → GeoPin[] 기본형
+/// ===============================
+///
+/// 한 마디로:
+///   "이 bbox 안에 있는 신고 자산들, 타일 단위로 모아줘"
+///
+/// - bbox    : 현재 지도 화면 경계 (minLat, minLng, maxLat, maxLng)
+/// - zoom    : 타일 줌 레벨 (기본은 프로젝트 공통 tileZoomDefault)
+/// - typeName: 특정 자산 타입만 보고 싶을 때 (예: "building", "realEstate", "digitalAssets"...)
+///
+/// 리턴:
+///   List<GeoPin>
+///   각 GeoPin 은
+///    - lat / lng (타일 대표 좌표)
+///    - count (이 타일에 있는 자산 수)
+///    - totalValuation (이 타일 자산들의 신고가치 합계)
+class QueryMapBBoxUseCase {
+  final KWRepository _repo;
+
+  const QueryMapBBoxUseCase(this._repo);
+
+  Future<List<GeoPin>> call({
+    required BBox bbox,
+    int? zoom,
+    String? typeName,
+  }) async {
+    // 줌은 안 넘기면 공통값
+    final z = zoom ?? tileZoomDefault;
+
+    // 타입은 공백이면 무시
+    final tn = (typeName != null && typeName.trim().isNotEmpty)
+        ? typeName.trim()
+        : null;
+
+    return _repo.queryMapByBBox(
+      bbox,
+      zoom: z,
+      typeName: tn,
+    );
+  }
+}
+\n\n// ====== lib/domain/usecases/get_top_holdings_usecase.dart ======\n
+// lib/domain/usecases/load_top_holdings_section_usecase.dart
+
+import '../repositories/kw_repository.dart';
+import '../../core/common/kw_types.dart';
+
+/// 특정 자산 타입(예: "stock", "building", "land", "crypto" ...)에 대한
+/// 상위 랭킹 섹션 데이터를 가져오는 유즈케이스.
+///
+/// 이 유즈케이스는 presentation(ViewModel/UI)이
+/// 로컬 인덱스 구조나 Hive 스키마를 몰라도 되게 해주는 파사드다.
+///
+/// 역할:
+/// - KWRepository.loadTopHoldingsSection() 호출
+/// - (앞단에서 필요하면) 방어값/후처리/정렬 규칙을 통일해서 리턴
+///
+/// UI는 반환된 TopHoldingsSectionVM만 보면 된다.
+class LoadTopHoldingsSectionUseCase {
+  final KWRepository _repo;
+
+  const LoadTopHoldingsSectionUseCase(this._repo);
+
+  /// [assetType]
+  ///   예: "stock", "building", "land", "crypto", ...
+  ///
+  /// [limit]
+  ///   몇 위까지 자를지. 기본 100.
+  ///
+  /// 반환:
+  ///   TopHoldingsSectionVM(
+  ///     assetType: "stock",
+  ///     items: [
+  ///       {
+  ///         'label': '삼성전자',
+  ///         'holders': 123,
+  ///         'totalValuation': 999999999,
+  ///       },
+  ///       ...
+  ///     ]
+  ///   )
+  ///
+  /// 보너스 처리:
+  /// - repo에서 빈값/쓰레기 들어오더라도 여기서 최소 방어.
+  /// - totalValuation 내림차순 정렬 보장 (repo도 이미 정렬하지만
+  ///   혹시 바뀌어도 UI는 항상 같은 규칙으로 받는다).
+  Future<TopHoldingsSectionVM> call({
+    required String assetType,
+    int limit = 100,
+  }) async {
+    final rawSection = await _repo.loadTopHoldingsSection(
+      assetType: assetType,
+      limit: limit,
+    );
+
+    // 안전 정렬 + 클린업
+    final cleanedItems = List<Map<String, dynamic>>.from(rawSection.items)
+      ..sort(
+        (a, b) {
+          final av = (a['totalValuation'] is num)
+              ? (a['totalValuation'] as num).toInt()
+              : int.tryParse('${a['totalValuation']}') ?? 0;
+
+          final bv = (b['totalValuation'] is num)
+              ? (b['totalValuation'] as num).toInt()
+              : int.tryParse('${b['totalValuation']}') ?? 0;
+
+          // 내림차순
+          return bv.compareTo(av);
+        },
+      );
+
+    // 방어적으로 limit 한 번 더 적용 (repo도 자르지만 double safety)
+    final limitedItems = cleanedItems.take(limit).toList(growable: false);
+
+    return TopHoldingsSectionVM(
+      assetType: rawSection.assetType,
+      items: limitedItems,
+    );
+  }
+}
+\n\n// ====== lib/domain/usecases/query_map_bbox_usecase.dart ======\n
+// lib/domain/usecases/query_map_bbox_usecase.dart
+
+import '../repositories/kw_repository.dart';
+import '../../core/common/kw_types.dart';
+import '../../data/constants/index_keys.dart'; // tileZoomDefault 등
+
+/// 지도 화면 / 클러스터 핀 데이터 로드 유스케이스.
+///
+/// 역할:
+/// - UI에서 현재 지도 뷰포트(BBox)와 줌을 넘기면
+///   repo.queryMapByBBox(...)를 호출해서 GeoPin 리스트를 받는다.
+/// - 여기서 한 번 더 "지도에서 바로 쓰기 좋은 상태"로 정리/필터링해 준다.
+///   => presentation 쪽은 핀을 그대로 찍기만 하면 됨.
+class QueryMapBBoxUseCase {
+  final KWRepository _repo;
+
+  const QueryMapBBoxUseCase(this._repo);
+
+  /// [bbox] : 현재 지도 화면의 경계(minLat,minLng,maxLat,maxLng)
+  /// [zoom] : 타일 줌 레벨 (기본 tileZoomDefault)
+  /// [typeName] : 특정 자산 타입만 보고 싶으면 넘김(없으면 전체)
+  Future<List<GeoPin>> call({
+    required BBox bbox,
+    int zoom = tileZoomDefault,
+    String? typeName,
+  }) async {
+    // 1) bbox 정규화 (min/max 뒤바뀌어도 안전하게)
+    final normBBox = _normalizeBBox(bbox);
+
+    // 2) 줌 레벨 방어
+    final safeZoom = _clampZoom(zoom);
+
+    // 3) 실제 repo 호출
+    final rawPins = await _repo.queryMapByBBox(
+      normBBox,
+      zoom: safeZoom,
+      typeName: typeName,
+    );
+
+    // 4) 후처리:
+    //    - lat/lng 유효하지 않은 핀 제외
+    //    - count==0 인덱스성 잡음 제거
+    //    - 필요 시 totalValuation 음수/이상치 컷 등도 여기서 가능
+    final cleaned = rawPins.where((p) {
+      final okLat = p.lat.isFinite;
+      final okLng = p.lng.isFinite;
+      final okCount = p.count > 0;
+      return okLat && okLng && okCount;
+    }).toList(growable: false);
+
+    return cleaned;
+  }
+
+  // bbox가 뒤집혀 들어와도 정방향(min<max)으로 교정해서 돌려준다.
+  BBox _normalizeBBox(BBox b) {
+    final loLat = b.minLat < b.maxLat ? b.minLat : b.maxLat;
+    final hiLat = b.minLat < b.maxLat ? b.maxLat : b.minLat;
+    final loLng = b.minLng < b.maxLng ? b.minLng : b.maxLng;
+    final hiLng = b.minLng < b.maxLng ? b.maxLng : b.minLng;
+    return BBox(loLat, loLng, hiLat, hiLng);
+  }
+
+  // 줌레벨이 말도 안 되는 값으로 들어오는 걸 방어.
+  // 인덱스가 tileZoomDefault(12) 기준으로만 있다면,
+  // 그냥 무조건 12로 고정해도 되지만,
+  // 일단은 적당히 4~20 클램프.
+  int _clampZoom(int z) {
+    if (z < 4) return 4;
+    if (z > 20) return 20;
+    return z;
+  }
+}
+\n\n// ====== lib/domain/usecases/search_assets_usecase.dart ======\n
+\n\n// ====== lib/domain/usecases/filing_usecase.dart ======\n
+// lib/domain/usecases/filing_usecase.dart
+//
+// 신고서(Filing) 관련 유즈케이스 모음
+//
+// - LoadAllFilingsUseCase        : 로컬에 있는 모든 신고서(FilingVM) 한 번에
+// - LoadFilingsByPersonUseCase   : 사람 기준으로 신고서 타임라인
+// - LoadFilingDetailUseCase      : 신고서 단건 상세
+// - ListFilingsUseCase           : personId / assetId / type 조건부 조회
+//
+// 레포지토리: KWRepository 에 이미 대응 메서드 있음.
+//   - getAllFilings()
+//   - getFilingsByPerson(personId)
+//   - getFiling(filingId)
+//   - listFilings(...)
+
+import '../../core/common/kw_types.dart';
+import '../entities/filing.dart';
+import '../repositories/kw_repository.dart';
+
+/// 전체 신고서 가져오기
+///
+/// 로컬 Hive/Isar 에 들어있는 모든 신고서를 한 번에 받아온다.
+/// UI 에서는 kwAllFilingsProvider → 이 유즈케이스 호출해서 바로 리스트 바인딩하면 됨.
+class LoadAllFilingsUseCase {
+  final KWRepository _repo;
+  const LoadAllFilingsUseCase(this._repo);
+
+  /// FilingVM 리스트로 내려옴 (리스트 화면 바로 바인딩 가능)
+  Future<List<FilingVM>> call() {
+    return _repo.getAllFilings();
+  }
+}
+
+/// 사람 기준 신고서 타임라인
+///
+/// PersonDetail / PersonQuickSheet 에서 "이 사람이 지금까지 낸 신고서" 보여줄 때 사용.
+class LoadFilingsByPersonUseCase {
+  final KWRepository _repo;
+  const LoadFilingsByPersonUseCase(this._repo);
+
+  Future<List<FilingVM>> call(String personId) async {
+    if (personId.isEmpty) return const <FilingVM>[];
+    return _repo.getFilingsByPerson(personId);
+  }
+}
+
+/// 신고서 단건 상세
+///
+/// 타임라인 → 신고서 눌렀을 때 열리는 상세 시트/페이지에서 사용.
+class LoadFilingDetailUseCase {
+  final KWRepository _repo;
+  const LoadFilingDetailUseCase(this._repo);
+
+  Future<Filing?> call(String filingId) async {
+    if (filingId.isEmpty) return null;
+    return _repo.getFiling(filingId);
+  }
+}
+
+/// 조건부 신고서 목록
+///
+/// - personId 로 필터
+/// - assetId 로 필터
+/// - FilingType 으로 필터
+/// 셋 다 안 넣으면 최신부터 limit 개수만큼 던지는 식으로 구현체가 처리.
+class ListFilingsUseCase {
+  final KWRepository _repo;
+  const ListFilingsUseCase(this._repo);
+
+  Future<List<Filing>> call({
+    String? personId,
+    String? assetId,
+    FilingType? type,
+    int limit = 100,
+  }) {
+    return _repo.listFilings(
+      personId: personId,
+      assetId: assetId,
+      type: type,
+      limit: limit,
+    );
+  }
+}
+\n\n// ====== lib/domain/entities/geo_property.dart ======\n
+// lib/domain/entities/geo_property.dart
+//
+// GeoProperty (값 객체 / 위치 메타)
+// - 부동산/행정구역/지도 마커용 공통 포맷
+// - "문자열 주소만 있는 경우"부터 "좌표+행정코드까지 있는 경우"까지 전부 수용
+// - Asset 이든 ParsedRow 이든 이걸 그대로 들고 있으면,
+//   나중에 map/insights/statistics 가 전부 이 포맷만 보면 된다.
+//
+// by dorabang 🐸
+
+import 'dart:convert';
+
+class GeoProperty {
+  // ─────────────────────────────────────────
+  // 1) 기본 주소
+  // ─────────────────────────────────────────
+
+  /// 전체 주소 한 줄 (지번/도로명 아무거나)
+  final String? address;
+
+  /// 도시/군/구 (city-level)
+  /// 서울특별시 강남구 → 여기에는 "강남구" 만
+  final String? city;
+
+  /// 광역/도 단위 (서울특별시, 경기도, 부산광역시 …)
+  final String? region;
+
+  /// ISO-3166-1 alpha-2 권장 (KR, US, JP …)
+  final String? country;
+
+  /// 우편번호
+  final String? postalCode;
+
+  /// 지번고유번호 / parcel id / lot 번호
+  final String? parcelId;
+
+  // ─────────────────────────────────────────
+  // 2) 한국식 행정 계층 (선택)
+  // ─────────────────────────────────────────
+  //
+  // 원본 덤프가 sido/gu/dong 을 주는 구조라면 여기로 매핑.
+  // 해외 데이터면 비워두면 됨.
+
+  /// 시·도
+  final String? sido;
+
+  /// 시·군·구
+  final String? sigungu;
+
+  /// 읍·면·동
+  final String? eupmyeon;
+
+  /// 리/법정동 까지 내려갈 때
+  final String? ri;
+
+  // ─────────────────────────────────────────
+  // 3) 좌표
+  // ─────────────────────────────────────────
+  final double? lat;
+  final double? lng;
+
+  /// 좌표 신뢰도 (0.0 ~ 1.0 사이, 1.0에 가까울수록 신뢰높음)
+  final double? accuracy;
+
+  // ─────────────────────────────────────────
+  // 4) 행정/지도 식별자
+  // ─────────────────────────────────────────
+
+  /// 우리 앱에서 쓰는 locationId
+  /// 예: "KR-SEOUL-GANGNAM" / "loc:seoul:gangnam:yeoksam1"
+  final String? locationId;
+
+  /// 원본에서 온 location code
+  /// 예: 행안부 법정동코드, 부동산 원천의 행정코드 등
+  final String? sourceLocationCode;
+
+  /// 이 위치가 어디서 왔는지 (geocoding, dataset, manual 등)
+  final String? source;
+
+  // ─────────────────────────────────────────
+  // 5) 바운딩 박스 (선택)
+  // ─────────────────────────────────────────
+  //
+  // 시/구/동처럼 영역을 나타내는 경우 여기에 박스 넣어두면
+  // 지도 줌인/클러스터링에 바로 쓸 수 있음.
+  final double? bboxNorth;
+  final double? bboxSouth;
+  final double? bboxEast;
+  final double? bboxWest;
+
+  const GeoProperty({
+    this.address,
+    this.city,
+    this.region,
+    this.country,
+    this.postalCode,
+    this.parcelId,
+    this.sido,
+    this.sigungu,
+    this.eupmyeon,
+    this.ri,
+    this.lat,
+    this.lng,
+    this.accuracy,
+    this.locationId,
+    this.sourceLocationCode,
+    this.source,
+    this.bboxNorth,
+    this.bboxSouth,
+    this.bboxEast,
+    this.bboxWest,
+  });
+
+  GeoProperty copyWith({
+    String? address,
+    String? city,
+    String? region,
+    String? country,
+    String? postalCode,
+    String? parcelId,
+    String? sido,
+    String? sigungu,
+    String? eupmyeon,
+    String? ri,
+    double? lat,
+    double? lng,
+    double? accuracy,
+    String? locationId,
+    String? sourceLocationCode,
+    String? source,
+    double? bboxNorth,
+    double? bboxSouth,
+    double? bboxEast,
+    double? bboxWest,
+  }) {
+    return GeoProperty(
+      address: address ?? this.address,
+      city: city ?? this.city,
+      region: region ?? this.region,
+      country: country ?? this.country,
+      postalCode: postalCode ?? this.postalCode,
+      parcelId: parcelId ?? this.parcelId,
+      sido: sido ?? this.sido,
+      sigungu: sigungu ?? this.sigungu,
+      eupmyeon: eupmyeon ?? this.eupmyeon,
+      ri: ri ?? this.ri,
+      lat: lat ?? this.lat,
+      lng: lng ?? this.lng,
+      accuracy: accuracy ?? this.accuracy,
+      locationId: locationId ?? this.locationId,
+      sourceLocationCode: sourceLocationCode ?? this.sourceLocationCode,
+      source: source ?? this.source,
+      bboxNorth: bboxNorth ?? this.bboxNorth,
+      bboxSouth: bboxSouth ?? this.bboxSouth,
+      bboxEast: bboxEast ?? this.bboxEast,
+      bboxWest: bboxWest ?? this.bboxWest,
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+        'address': address,
+        'city': city,
+        'region': region,
+        'country': country,
+        'postalCode': postalCode,
+        'parcelId': parcelId,
+        'sido': sido,
+        'sigungu': sigungu,
+        'eupmyeon': eupmyeon,
+        'ri': ri,
+        'lat': lat,
+        'lng': lng,
+        'accuracy': accuracy,
+        'locationId': locationId,
+        'sourceLocationCode': sourceLocationCode,
+        'source': source,
+        'bboxNorth': bboxNorth,
+        'bboxSouth': bboxSouth,
+        'bboxEast': bboxEast,
+        'bboxWest': bboxWest,
+      };
+
+  factory GeoProperty.fromMap(Map<String, dynamic> map) => GeoProperty(
+        address: _s(map['address']),
+        city: _s(map['city']),
+        region: _s(map['region']),
+        country: _s(map['country']),
+        postalCode: _s(map['postalCode']),
+        parcelId: _s(map['parcelId']),
+        sido: _s(map['sido']),
+        sigungu: _s(map['sigungu']),
+        eupmyeon: _s(map['eupmyeon']),
+        ri: _s(map['ri']),
+        lat: _d(map['lat']),
+        lng: _d(map['lng']),
+        accuracy: _d(map['accuracy']),
+        locationId: _s(map['locationId']),
+        sourceLocationCode: _s(map['sourceLocationCode']),
+        source: _s(map['source']),
+        bboxNorth: _d(map['bboxNorth']),
+        bboxSouth: _d(map['bboxSouth']),
+        bboxEast: _d(map['bboxEast']),
+        bboxWest: _d(map['bboxWest']),
+      );
+
+  String toJson() => json.encode(toMap());
+  factory GeoProperty.fromJson(String s) =>
+      GeoProperty.fromMap(json.decode(s) as Map<String, dynamic>);
+
+  @override
+  String toString() =>
+      'GeoProperty(addr:$address, locId:$locationId, lat:$lat, lng:$lng)';
+
+  @override
+  bool operator ==(Object o) =>
+      identical(this, o) ||
+      (o is GeoProperty &&
+          o.address == address &&
+          o.city == city &&
+          o.region == region &&
+          o.country == country &&
+          o.postalCode == postalCode &&
+          o.parcelId == parcelId &&
+          o.sido == sido &&
+          o.sigungu == sigungu &&
+          o.eupmyeon == eupmyeon &&
+          o.ri == ri &&
+          o.lat == lat &&
+          o.lng == lng &&
+          o.accuracy == accuracy &&
+          o.locationId == locationId &&
+          o.sourceLocationCode == sourceLocationCode &&
+          o.source == source &&
+          o.bboxNorth == bboxNorth &&
+          o.bboxSouth == bboxSouth &&
+          o.bboxEast == bboxEast &&
+          o.bboxWest == bboxWest);
+
+  @override
+  int get hashCode => Object.hash(
+        address,
+        city,
+        region,
+        country,
+        postalCode,
+        parcelId,
+        sido,
+        sigungu,
+        eupmyeon,
+        ri,
+        lat,
+        lng,
+        accuracy,
+        locationId,
+        sourceLocationCode,
+        source,
+        bboxNorth,
+        bboxSouth,
+        bboxEast,
+        bboxWest,
+      );
+
+  // helpers
+  static String? _s(dynamic v) {
+    final s = (v ?? '').toString().trim();
+    return s.isEmpty ? null : s;
+  }
+
+  static double? _d(dynamic v) {
+    if (v == null) return null;
+    if (v is double) return v;
+    if (v is num) return v.toDouble();
+    return double.tryParse(v.toString());
+  }
+}
+\n\n// ====== lib/domain/entities/meta.dart ======\n
+// lib/domain/entities/meta.dart
+
+import 'dart:convert';
+
+/// SeedMeta
+/// - 우리가 "이 데이터셋을 ingest했다"는 스냅샷 메타
+/// - Hive 의 stats / meta 박스에 한 건만 저장해두고,
+///   대시보드나 진단 페이지에서 그대로 읽어서 보여주는 용도
+///
+/// 필수:
+///  - version      : 덤프/데이터셋 버전 문자열 (ex. 2025-10-29, 2025-01-alpha)
+///  - datasetHash  : 무결성 체크용 짧은 토큰/해시
+///  - bootstrapAt  : 실제 이 기기/앱에서 ingest를 완료한 시각(UTC)
+///  - counts       : {'persons':..., 'assets':..., 'holdings':..., ...}
+///
+/// 선택(신규):
+///  - exportedAt   : 원본 덤프가 만들어진 시각(서버/빌드 기준)
+///  - ingestedBy   : 어떤 앱/빌드/스크립트가 넣었는지 식별 (ex. 'kw-app@1.0.3')
+///  - notes        : 임시 메모/디버그 로그
+class SeedMeta {
+  /// 이 빌드/앱이 ingest했다고 기록한 데이터셋 버전
+  /// 예: "2025-10-29" / "2025-01-alpha" / git short sha 등
+  final String version;
+
+  /// 덤프 식별/무결성 체크용 해시(사람이 비교할 수 있는 짧은 토큰이면 충분)
+  final String datasetHash;
+
+  /// 최초 ingest 시각 (UTC 기준, 이 기기에서 ingest된 시각)
+  final DateTime bootstrapAt;
+
+  /// 원본 덤프가 export된 시각 (없을 수 있음)
+  final DateTime? exportedAt;
+
+  /// 어떤 프로세스/앱이 ingest했는지 (ex. 'kw-app@1.0.3', 'seed-script@deno')
+  final String? ingestedBy;
+
+  /// 간단 메모/디버그용
+  final String? notes;
+
+  /// 간단 카운트 지표
+  /// 예: {'persons':123, 'assets':456, 'holdings':789, 'filings':321}
+  final Map<String, int> counts;
+
+  const SeedMeta({
+    required this.version,
+    required this.datasetHash,
+    required this.bootstrapAt,
+    required this.counts,
+    this.exportedAt,
+    this.ingestedBy,
+    this.notes,
+  });
+
+  SeedMeta copyWith({
+    String? version,
+    String? datasetHash,
+    DateTime? bootstrapAt,
+    DateTime? exportedAt,
+    String? ingestedBy,
+    String? notes,
+    Map<String, int>? counts,
+  }) {
+    return SeedMeta(
+      version: version ?? this.version,
+      datasetHash: datasetHash ?? this.datasetHash,
+      bootstrapAt: bootstrapAt ?? this.bootstrapAt,
+      exportedAt: exportedAt ?? this.exportedAt,
+      ingestedBy: ingestedBy ?? this.ingestedBy,
+      notes: notes ?? this.notes,
+      counts: counts ?? this.counts,
+    );
+  }
+
+  /// 특정 키(counts['assets'] 같은 거)만 1 올리고 싶을 때 쓰는 헬퍼
+  SeedMeta bumpCount(String key, [int delta = 1]) {
+    final next = Map<String, int>.from(counts);
+    next[key] = (next[key] ?? 0) + delta;
+    return copyWith(counts: next);
+    // 끝
+  }
+
+  /// 홈 대시보드에서 "이 덤프 그대로임?" 체크할 때
+  bool isSameDataset(SeedMeta other) {
+    if (version.isNotEmpty && other.version.isNotEmpty) {
+      return version == other.version;
+    }
+    // version이 비었으면 hash로라도 비교
+    return datasetHash.isNotEmpty &&
+        datasetHash == other.datasetHash &&
+        datasetHash != '';
+  }
+
+  /// Hive stats 박스에 저장할 형태
+  Map<String, dynamic> toMap() => {
+        'version': version,
+        'datasetHash': datasetHash,
+        'bootstrapAt': bootstrapAt.toUtc().toIso8601String(),
+        'exportedAt': exportedAt?.toUtc().toIso8601String(),
+        'ingestedBy': ingestedBy,
+        'notes': notes,
+        'counts': counts,
+      };
+
+  String toJson() => json.encode(toMap());
+
+  /// Hive stats 박스에서 복원
+  factory SeedMeta.fromMap(Map<String, dynamic> map) {
+    // bootstrapAt 방어적으로 파싱
+    final rawBoot = map['bootstrapAt'];
+    final parsedBoot = DateTime.tryParse(rawBoot?.toString() ?? '')?.toUtc() ??
+        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+
+    // exportedAt 방어 파싱
+    final rawExport = map['exportedAt'];
+    final parsedExport =
+        rawExport == null ? null : DateTime.tryParse(rawExport.toString())?.toUtc();
+
+    // counts 방어적으로 int 캐스팅
+    final rawCounts = map['counts'];
+    final Map<String, int> safeCounts = {};
+    if (rawCounts is Map) {
+      rawCounts.forEach((key, value) {
+        if (key == null) return;
+        final k = key.toString();
+        if (value is num) {
+          safeCounts[k] = value.toInt();
+        } else if (value is String) {
+          final parsed = int.tryParse(value.replaceAll(',', ''));
+          if (parsed != null) safeCounts[k] = parsed;
+        }
+      });
+    }
+
+    return SeedMeta(
+      version: (map['version'] ?? '').toString(),
+      datasetHash: (map['datasetHash'] ?? '').toString(),
+      bootstrapAt: parsedBoot,
+      exportedAt: parsedExport,
+      ingestedBy: (map['ingestedBy'] ?? '').toString().trim().isEmpty
+          ? null
+          : (map['ingestedBy'] ?? '').toString(),
+      notes: (map['notes'] ?? '').toString().trim().isEmpty
+          ? null
+          : (map['notes'] ?? '').toString(),
+      counts: safeCounts,
+    );
+  }
+
+  factory SeedMeta.fromJson(String source) =>
+      SeedMeta.fromMap(json.decode(source) as Map<String, dynamic>);
+
+  // 편의 getter
+  int get persons => counts['persons'] ?? 0;
+  int get assets => counts['assets'] ?? 0;
+  int get holdings => counts['holdings'] ?? 0;
+  int get filings => counts['filings'] ?? 0;
+  int get geo => counts['geo'] ?? 0;
+
+  @override
+  String toString() {
+    return 'SeedMeta('
+        'version:$version, '
+        'datasetHash:$datasetHash, '
+        'bootstrapAt:$bootstrapAt, '
+        'exportedAt:$exportedAt, '
+        'ingestedBy:$ingestedBy, '
+        'counts:$counts'
+        ')';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! SeedMeta) return false;
+    return version == other.version &&
+        datasetHash == other.datasetHash &&
+        bootstrapAt.millisecondsSinceEpoch ==
+            other.bootstrapAt.millisecondsSinceEpoch &&
+        (exportedAt?.millisecondsSinceEpoch ==
+            other.exportedAt?.millisecondsSinceEpoch) &&
+        ingestedBy == other.ingestedBy &&
+        notes == other.notes &&
+        _mapEq(counts, other.counts);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        version,
+        datasetHash,
+        bootstrapAt.millisecondsSinceEpoch,
+        exportedAt?.millisecondsSinceEpoch,
+        ingestedBy,
+        notes,
+        counts.length,
+      );
+
+  static bool _mapEq(Map<String, int> a, Map<String, int> b) {
+    if (a.length != b.length) return false;
+    for (final e in a.entries) {
+      if (b[e.key] != e.value) return false;
+    }
+    return true;
+  }
+}
+\n\n// ====== lib/domain/entities/listing_venue.dart ======\n
+// ====== lib/domain/entities/listing_venue.dart ======
+//
+// 거래소/상장/시장 구분 표준화
+//
+// 목표
+// 1) 우리가 지금 쓰는 1차 세트 (NASDAQ/NYSE/KRX/CRYPTO/OTC/UNKNOWN) 는 그대로
+// 2) 향후 K-Whale 에서 튀는 비상장/사모/펀드/공공플랫폼도 "family" 로 묶을 수 있게
+// 3) enum <-> 값객체 간 왕복 지원
+// 4) 문자열 파싱은 관대하게 (code / label / 별칭 / 대소문자 무시)
+//
+// by dorabang 🐸
+
+import 'package:flutter/foundation.dart';
+
+/// 주요 시장군 (UI / 필터에서 1차로 보일 애들)
+enum ListingVenueFamily {
+  us,        // 미국계 (NASDAQ/NYSE/AMEX/CBOE 포함)
+  kr,        // 한국 KRX 계열
+  crypto,    // 거래소형 크립토
+  otc,       // 장외/비상장
+  fund,      // 펀드/ETF 성 상품 (플랫폼이 거래소가 아닐 수도 있음)
+  gov,       // 공적/공공 플랫폼 (입찰, 공매, 공공자산 등)
+  other,     // 기타
+  unknown,   // 모름
+}
+
+/// 거래소/상장 구분 (미국 4대, KRX, CRYPTO, OFFMARKET, UNKNOWN)
+/// - "값 객체" 버전: 코드/라벨 둘 다 들고 다니고 싶을 때
+@immutable
+class ListingVenueType {
+  final String code;   // 내부 코드
+  final String label;  // 사용자용 라벨
+  final ListingVenueFamily family;
+
+  const ListingVenueType._(this.code, this.label, this.family);
+
+  // ─────────────────────────────────────────
+  // 메이저들
+  // ─────────────────────────────────────────
+  static const nasdaq    = ListingVenueType._('nasdaq',    'NASDAQ', ListingVenueFamily.us);
+  static const nyse      = ListingVenueType._('nyse',      'NYSE',   ListingVenueFamily.us);
+  static const amex      = ListingVenueType._('amex',      'AMEX',   ListingVenueFamily.us);
+  static const cboe      = ListingVenueType._('cboe',      'CBOE',   ListingVenueFamily.us);
+
+  // 한국
+  static const krx       = ListingVenueType._('krx',       'KRX',    ListingVenueFamily.kr);
+
+  // 크립토
+  static const crypto    = ListingVenueType._('crypto',    'CRYPTO', ListingVenueFamily.crypto);
+
+  // 장외/비상장
+  static const offmarket = ListingVenueType._('offmarket', 'OFF-MARKET', ListingVenueFamily.otc);
+
+  // 공공/정부형 (재산공개에서 가끔 나오는 공공매각 플랫폼 같은 거 흡수용)
+  static const gov       = ListingVenueType._('gov',       'GOV',    ListingVenueFamily.gov);
+
+  // 펀드/투자조합/플랫폼 (ETF가 아닌, “상품 플랫폼” 계열이 들어올 때)
+  static const fund      = ListingVenueType._('fund',      'FUND',   ListingVenueFamily.fund);
+
+  // 모름
+  static const unknown   = ListingVenueType._('unknown',   'UNKNOWN', ListingVenueFamily.unknown);
+
+  static const values = <ListingVenueType>[
+    nasdaq,
+    nyse,
+    amex,
+    cboe,
+    krx,
+    crypto,
+    offmarket,
+    gov,
+    fund,
+    unknown,
+  ];
+
+  /// 문자열을 관대한 규칙으로 파싱 (code/label/별칭 모두 허용)
+  static ListingVenueType tryParse(String? s) {
+    if (s == null || s.isEmpty) return unknown;
+    final key = s.trim().toLowerCase();
+
+    // 1) 코드/라벨 직접 매칭
+    for (final v in values) {
+      if (v.code == key || v.label.toLowerCase() == key) {
+        return v;
+      }
+    }
+
+    // 2) 레거시/별칭 대응
+    switch (key) {
+      // 미국/ETF 등 흔한 표기
+      case 'us':
+      case 'usa':
+        return nasdaq;
+      case 'arca':
+      case 'nysearca':
+        return nyse;
+      case 'nasdaqgs':
+      case 'nasdaqgm':
+      case 'nasdaqcm':
+        return nasdaq;
+
+      // 한국 거래소
+      case 'kr':
+      case 'korea':
+      case 'kospi':
+      case 'kosdaq':
+      case 'konex':
+      case 'krx':
+        return krx;
+
+      // 크립토
+      case 'coin':
+      case 'crypto':
+      case 'cfx':
+        return crypto;
+
+      // 장외/비상장
+      case 'otc':
+      case 'pink':
+      case 'off':
+      case 'offmarket':
+      case 'pinksheet':
+        return offmarket;
+
+      // 공공/정부
+      case 'gov':
+      case 'public':
+      case 'public-asset':
+        return gov;
+
+      // 펀드/플랫폼
+      case 'fund':
+      case 'funds':
+      case 'pe':
+      case 'reits':
+        return fund;
+    }
+
+    return unknown;
+  }
+
+  @override
+  String toString() => label;
+}
+
+/// enum 기반 주 사용 타입 (스위치/직렬화 등에 용이)
+enum ListingVenue {
+  nasdaq,
+  nyse,
+  amex,
+  cboe,
+  krx,
+  crypto,
+  offmarket,
+  gov,
+  fund,
+  unknown;
+
+  /// 짧은 코드 (직렬화/저장에 사용)
+  String get code => switch (this) {
+        ListingVenue.nasdaq    => 'nasdaq',
+        ListingVenue.nyse      => 'nyse',
+        ListingVenue.amex      => 'amex',
+        ListingVenue.cboe      => 'cboe',
+        ListingVenue.krx       => 'krx',
+        ListingVenue.crypto    => 'crypto',
+        ListingVenue.offmarket => 'offmarket',
+        ListingVenue.gov       => 'gov',
+        ListingVenue.fund      => 'fund',
+        ListingVenue.unknown   => 'unknown',
+      };
+
+  /// 사람용 라벨
+  String get label => switch (this) {
+        ListingVenue.nasdaq    => 'NASDAQ',
+        ListingVenue.nyse      => 'NYSE',
+        ListingVenue.amex      => 'AMEX',
+        ListingVenue.cboe      => 'CBOE',
+        ListingVenue.krx       => 'KRX',
+        ListingVenue.crypto    => 'CRYPTO',
+        ListingVenue.offmarket => 'OFF-MARKET',
+        ListingVenue.gov       => 'GOV',
+        ListingVenue.fund      => 'FUND',
+        ListingVenue.unknown   => 'UNKNOWN',
+      };
+
+  /// 어떤 큰 시장군인지
+  ListingVenueFamily get family => switch (this) {
+        ListingVenue.nasdaq    => ListingVenueFamily.us,
+        ListingVenue.nyse      => ListingVenueFamily.us,
+        ListingVenue.amex      => ListingVenueFamily.us,
+        ListingVenue.cboe      => ListingVenueFamily.us,
+        ListingVenue.krx       => ListingVenueFamily.kr,
+        ListingVenue.crypto    => ListingVenueFamily.crypto,
+        ListingVenue.offmarket => ListingVenueFamily.otc,
+        ListingVenue.gov       => ListingVenueFamily.gov,
+        ListingVenue.fund      => ListingVenueFamily.fund,
+        ListingVenue.unknown   => ListingVenueFamily.unknown,
+      };
+
+  /// 문자열을 관대한 규칙으로 파싱 (code/label/별칭 모두 허용)
+  static ListingVenue tryParse(String? s) {
+    if (s == null || s.isEmpty) return ListingVenue.unknown;
+    final key = s.trim().toLowerCase();
+
+    // 코드/라벨 직접 매칭
+    for (final v in ListingVenue.values) {
+      if (v.code == key || v.label.toLowerCase() == key) return v;
+    }
+
+    // 레거시/별칭 대응
+    switch (key) {
+      // 미국/ETF 등 흔한 표기
+      case 'us':
+      case 'usa':
+        return ListingVenue.nasdaq;
+      case 'arca':
+      case 'nysearca':
+        return ListingVenue.nyse;
+      case 'nasdaqgs':
+      case 'nasdaqgm':
+      case 'nasdaqcm':
+        return ListingVenue.nasdaq;
+
+      // 한국 거래소
+      case 'kr':
+      case 'korea':
+      case 'kospi':
+      case 'kosdaq':
+      case 'konex':
+      case 'krx':
+        return ListingVenue.krx;
+
+      // 크립토
+      case 'coin':
+      case 'crypto':
+      case 'cfx':
+        return ListingVenue.crypto;
+
+      // 장외/비상장
+      case 'otc':
+      case 'pink':
+      case 'off':
+      case 'offmarket':
+      case 'pinksheet':
+        return ListingVenue.offmarket;
+
+      // 공공/정부
+      case 'gov':
+      case 'public':
+      case 'public-asset':
+        return ListingVenue.gov;
+
+      // 펀드/플랫폼
+      case 'fund':
+      case 'funds':
+      case 'pe':
+      case 'reits':
+        return ListingVenue.fund;
+    }
+    return ListingVenue.unknown;
+  }
+
+  /// 값 객체로 변환 (UI나 외부로 던질 때)
+  ListingVenueType toType() => switch (this) {
+        ListingVenue.nasdaq    => ListingVenueType.nasdaq,
+        ListingVenue.nyse      => ListingVenueType.nyse,
+        ListingVenue.amex      => ListingVenueType.amex,
+        ListingVenue.cboe      => ListingVenueType.cboe,
+        ListingVenue.krx       => ListingVenueType.krx,
+        ListingVenue.crypto    => ListingVenueType.crypto,
+        ListingVenue.offmarket => ListingVenueType.offmarket,
+        ListingVenue.gov       => ListingVenueType.gov,
+        ListingVenue.fund      => ListingVenueType.fund,
+        ListingVenue.unknown   => ListingVenueType.unknown,
+      };
+}
+
+/// 편의 확장자: 분류/질의에 사용
+extension ListingVenueX on ListingVenue {
+  bool get isUS =>
+      this == ListingVenue.nasdaq ||
+      this == ListingVenue.nyse ||
+      this == ListingVenue.amex ||
+      this == ListingVenue.cboe;
+
+  bool get isKR => this == ListingVenue.krx;
+
+  bool get isCrypto => this == ListingVenue.crypto;
+
+  bool get isOTC => this == ListingVenue.offmarket;
+
+  bool get isGov => this == ListingVenue.gov;
+
+  bool get isFund => this == ListingVenue.fund;
+
+  /// 상장시장(거래가능) 여부
+  /// - 장외/unknown 은 false
+  /// - 정부/펀드 계열은 일단 false 로 두고,
+  ///   필요하면 화면단에서 따로 허용
+  bool get isListed =>
+      this != ListingVenue.offmarket &&
+      this != ListingVenue.unknown &&
+      this != ListingVenue.gov &&
+      this != ListingVenue.fund;
+}
+\n\n// ====== lib/domain/entities/asset.dart ======\n
+// lib/domain/entities/asset.dart
+//
+// Asset (공직자 재산신고 기반 엔티티)
+//
+// kw_local_ds 가 Hive에 넣는 필드랑 1:1로 맞춘 버전에
+// 우리가 이번 구조에서 "필수로 있어야 한다"고 한 필드들을
+// backwards-compatible 하게 얹은 확장판.
+//
+// ───────────────────────────────────────────────────────────
+// [기존 필수 필드 - 절대 유지]
+//  id            : 자산 고유 ID (해시)
+//  filingId      : 어떤 신고서(필링)에 속한 자산인지
+//  typeName      : 원문 자산 타입 (ex. building / land / stock ... 문자열)
+//  subType       : 서브타입(원문 유지, 없을 수도 있음)
+//  detail        : 상세 설명 (주소/종목명 등)
+//  valuation     : 평가금액 (KRW, 음수 캡된 상태로 들어옴)
+//  owner         : 소유자 구분 (본인/배우자/... 문자열)
+//  difference    : 전년 대비 증감액 KRW
+//  address       : 주소 문자열(부동산일 경우 등)
+//  latitude/lng  : 위치 좌표 (부동산일 경우 등)
+//  updatedAt     : 마지막 갱신시각(없으면 Epoch)
+//
+// ───────────────────────────────────────────────────────────
+// [이번에 추가한 필드 - 앱 표준]
+//  personId        : 이 자산을 가진 사람(=신고자) 참조. 없으면 '' 로 흡수
+//  declaredPeriod  : 신고 시점 (예: "2025-00", "2024-12"), 없으면 "0000-00"
+//  locationId      : 행정구역 ID (시도/시군구/동...), 없으면 null
+//  category        : 우리 앱 표준 자산 카테고리
+//                    (deposit, security, realEstate, movable, vehicle,
+//                     digitalAsset, liability, other)
+//    → 없으면 기존 typeName을 그대로 넣어서라도 비워두지 않음.
+//
+// ───────────────────────────────────────────────────────────
+// [⚠️ DS에서 이미 넣는 필드 - 도메인에 올려둔다]
+//  ownerId         : ingest 시점에 "이 자산의 실제 소유자"로 넣는 필드
+//
+// ───────────────────────────────────────────────────────────
+// [⚠️ 옵션 레이어 - geo 원본 통째로 받기]
+//  geo             : map['geo'] 또는 map['geoProperty']가 통으로 올 경우 보관
+//                    → 지도/통계가 더 풍성해졌을 때 그대로 전달 가능
+//
+
+class Asset {
+  // ─────────────────────────────
+  // 1) 원래부터 있던 필드
+  // ─────────────────────────────
+  final String id;
+  final String filingId;
+  final String typeName;
+  final String? subType;
+  final String? detail;
+  final int valuation;
+  final String owner;
+  final int difference;
+  final String? address;
+  final double? latitude;
+  final double? longitude;
+  final DateTime updatedAt;
+
+  // ─────────────────────────────
+  // 2) 이번 구조에서 추가한 필드
+  // ─────────────────────────────
+
+  /// 이 자산을 신고/보유한 사람
+  /// 기존 데이터에는 없을 수 있으니 '' 기본값 허용
+  final String personId;
+
+  /// 신고 시점 (YYYY-MM 또는 YYYY-00)
+  /// 맵에 없으면 "0000-00" 으로 고정해서 비교 가능하게
+  final String declaredPeriod;
+
+  /// 행정구역 ID (지도/통계에서 location join 할 때 사용)
+  /// 부동산/토지/건물 아니면 null일 수 있음
+  final String? locationId;
+
+  /// 앱 표준화 자산 카테고리
+  /// 없으면 typeName을 그대로 넣어서라도 비어있지 않게 한다.
+  final String category;
+
+  /// ingest 시점에 따로 넣어주는 소유자 id
+  /// (kw_local_ds 에서 'ownerId': r.person.id 로 넣는 그 필드)
+  /// 없을 수도 있으니 nullable
+  final String? ownerId;
+
+  /// geo 전체를 통째로 보관 (옵션)
+  /// - map['geo'] 나 map['geoProperty'] 로 들어온 걸 그대로 둔다
+  /// - 아직은 도메인에서 안 써도 되지만, 나중에 지도/주소 확장할 때 재사용
+  final Map<String, dynamic>? geo;
+
+  const Asset({
+    // 원래 필드
+    required this.id,
+    required this.filingId,
+    required this.typeName,
+    required this.subType,
+    required this.detail,
+    required this.valuation,
+    required this.owner,
+    required this.difference,
+    required this.address,
+    required this.latitude,
+    required this.longitude,
+    required this.updatedAt,
+    // 새 필드
+    required this.personId,
+    required this.declaredPeriod,
+    required this.locationId,
+    required this.category,
+    this.ownerId,
+    this.geo,
+  });
+
+  Asset copyWith({
+    String? id,
+    String? filingId,
+    String? typeName,
+    String? subType,
+    String? detail,
+    int? valuation,
+    String? owner,
+    int? difference,
+    String? address,
+    double? latitude,
+    double? longitude,
+    DateTime? updatedAt,
+    String? personId,
+    String? declaredPeriod,
+    String? locationId,
+    String? category,
+    String? ownerId,
+    Map<String, dynamic>? geo,
+  }) {
+    return Asset(
+      id: id ?? this.id,
+      filingId: filingId ?? this.filingId,
+      typeName: typeName ?? this.typeName,
+      subType: subType ?? this.subType,
+      detail: detail ?? this.detail,
+      valuation: valuation ?? this.valuation,
+      owner: owner ?? this.owner,
+      difference: difference ?? this.difference,
+      address: address ?? this.address,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      updatedAt: updatedAt ?? this.updatedAt,
+      personId: personId ?? this.personId,
+      declaredPeriod: declaredPeriod ?? this.declaredPeriod,
+      locationId: locationId ?? this.locationId,
+      category: category ?? this.category,
+      ownerId: ownerId ?? this.ownerId,
+      geo: geo ?? this.geo,
+    );
+  }
+
+  // ─────────────────────────────────
+  // 직렬화
+  // ─────────────────────────────────
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'filingId': filingId,
+      // ↓ 예전 DS가 'type'만 쓰더라도 둘 다 넣어둬서 혼선 없게
+      'type': typeName,
+      'typeName': typeName,
+      'subType': subType,
+      'detail': detail,
+      'valuation': valuation,
+      'owner': owner,
+      'difference': difference,
+      'address': address,
+      'latitude': latitude,
+      'longitude': longitude,
+      'updatedAt': updatedAt.toUtc().toIso8601String(),
+      // 새 필드
+      'personId': personId,
+      'declaredPeriod': declaredPeriod,
+      'locationId': locationId,
+      'category': category,
+      // DS에서 넣어주는 필드
+      'ownerId': ownerId,
+      // geo 원본
+      'geo': geo,
+    };
+  }
+
+  factory Asset.fromMap(Map<String, dynamic> map) {
+    // updatedAt 파싱
+    final rawUpdatedAt = map['updatedAt'];
+    final DateTime parsedUpdatedAt = switch (rawUpdatedAt) {
+      DateTime dt => dt.toUtc(),
+      String s => DateTime.tryParse(s)?.toUtc() ??
+          DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      _ => DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    };
+
+    // type / typeName 통합
+    final String rawType =
+        (map['type'] ?? map['typeName'] ?? '').toString().trim();
+
+    // 카테고리 없으면 typeName으로 fallback
+    final String normalizedCategory =
+        (map['category'] ?? '').toString().trim().isNotEmpty
+            ? (map['category'] ?? '').toString().trim()
+            : rawType;
+
+    // latitude / longitude 는 문자열로 들어올 수도 있으니 한 번 더 파싱
+    double? toDouble(dynamic v) {
+      if (v is num) return v.toDouble();
+      if (v is String && v.trim().isNotEmpty) {
+        return double.tryParse(v.trim());
+      }
+      return null;
+    }
+
+    // locationId 는 빈 문자열이면 null 로
+    String? normalizeNullableStr(dynamic v) {
+      final s = (v ?? '').toString().trim();
+      if (s.isEmpty) return null;
+      return s;
+    }
+
+    // ───────────────────────────────────────────────
+    // declaredPeriod 자동 생성
+    // ───────────────────────────────────────────────
+    String makePeriodFromDate(DateTime dt) {
+      final y = dt.toUtc().year.toString().padLeft(4, '0');
+      return '$y-00';
+    }
+
+    String autoDeclaredPeriod() {
+      // 1) 명시된 값
+      final raw = (map['declaredPeriod'] ?? '').toString().trim();
+      if (raw.isNotEmpty) return raw;
+
+      // 2) registeredDate / declaredDate
+      final regRaw = map['registeredDate'] ?? map['declaredDate'];
+      if (regRaw is DateTime) {
+        return makePeriodFromDate(regRaw);
+      }
+      if (regRaw is String && regRaw.trim().isNotEmpty) {
+        final dt = DateTime.tryParse(regRaw.trim());
+        if (dt != null) return makePeriodFromDate(dt);
+      }
+
+      // 3) filingRegisteredDate / filingDate
+      final regAlt = map['filingRegisteredDate'] ?? map['filingDate'];
+      if (regAlt is DateTime) {
+        return makePeriodFromDate(regAlt);
+      }
+      if (regAlt is String && regAlt.trim().isNotEmpty) {
+        final dt = DateTime.tryParse(regAlt.trim());
+        if (dt != null) return makePeriodFromDate(dt);
+      }
+
+      // 4) updatedAt
+      if (parsedUpdatedAt.millisecondsSinceEpoch > 0) {
+        return makePeriodFromDate(parsedUpdatedAt);
+      }
+
+      // 5) 최종
+      return '0000-00';
+    }
+
+    // geo 전체 흡수 (옵션)
+    Map<String, dynamic>? extractGeo(Map<String, dynamic> m) {
+      final g = m['geo'] ?? m['geoProperty'];
+      if (g is Map) {
+        // ignore: unnecessary_cast
+        return g.cast<String, dynamic>();
+      }
+      return null;
+    }
+
+    return Asset(
+      id: (map['id'] ?? '').toString(),
+      filingId: (map['filingId'] ?? '').toString(),
+      typeName: rawType,
+      subType: (() {
+        final v = map['subType'];
+        if (v == null) return null;
+        final s = v.toString().trim();
+        return s.isEmpty ? null : s;
+      })(),
+      detail: (() {
+        final v = map['detail'];
+        if (v == null) return null;
+        final s = v.toString().trim();
+        return s.isEmpty ? null : s;
+      })(),
+      valuation: (map['valuation'] is num)
+          ? (map['valuation'] as num).toInt()
+          : int.tryParse('${map['valuation']}') ?? 0,
+      owner: (map['owner'] ?? '').toString(),
+      difference: (map['difference'] is num)
+          ? (map['difference'] as num).toInt()
+          : int.tryParse('${map['difference']}') ?? 0,
+      address: (() {
+        final v = map['address'];
+        if (v == null) return null;
+        final s = v.toString().trim();
+        return s.isEmpty ? null : s;
+      })(),
+      // ✅ lat/lng 변종까지 흡수
+      latitude: toDouble(map['latitude'] ?? map['lat']),
+      longitude: toDouble(map['longitude'] ?? map['lng']),
+      updatedAt: parsedUpdatedAt,
+      // 새 필드들
+      personId: (map['personId'] ?? '').toString(),
+      declaredPeriod: autoDeclaredPeriod(),
+      locationId: normalizeNullableStr(map['locationId']),
+      category: normalizedCategory,
+      ownerId: normalizeNullableStr(map['ownerId']),
+      // geo 원본 보관
+      geo: extractGeo(map),
+    );
+  }
+
+  @override
+  String toString() {
+    return 'Asset(id:$id, filingId:$filingId, type:$typeName, category:$category, detail:$detail, valuation:$valuation, owner:$owner, personId:$personId, ownerId:$ownerId, declaredPeriod:$declaredPeriod)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is Asset &&
+        other.id == id &&
+        other.filingId == filingId &&
+        other.typeName == typeName &&
+        other.subType == subType &&
+        other.detail == detail &&
+        other.valuation == valuation &&
+        other.owner == owner &&
+        other.difference == difference &&
+        other.address == address &&
+        other.latitude == latitude &&
+        other.longitude == longitude &&
+        other.personId == personId &&
+        other.declaredPeriod == declaredPeriod &&
+        other.locationId == locationId &&
+        other.category == category &&
+        other.ownerId == ownerId &&
+        other.updatedAt.millisecondsSinceEpoch ==
+            updatedAt.millisecondsSinceEpoch;
+  }
+
+  @override
+  int get hashCode {
+    return Object.hash(
+      id,
+      filingId,
+      typeName,
+      subType,
+      detail,
+      valuation,
+      owner,
+      difference,
+      address,
+      latitude,
+      longitude,
+      personId,
+      declaredPeriod,
+      locationId,
+      category,
+      ownerId,
+      updatedAt.millisecondsSinceEpoch,
+    );
+  }
+}\n\n// ====== lib/domain/entities/equity_holding.dart ======\n
+// lib/domain/entities/equity_holding.dart
+//
+// Holding (엔티티 / bridge)
+// - 현재 덤프(Hive)가 넣는 "가벼운" 형태도 먹고
+// - 나중에 사람별 스냅샷(가치, 비중, 출처, 기준일)도 같은 클래스로 먹게 한 버전
+// - ⚠️ Asset / Person 과 1:N 관계일 수 있다는 걸 전제로 함
+//
+// by dorabang 🐸
+
+import 'dart:convert';
+
+class Holding {
+  // ─────────────────────────────────────────
+  // 1) 필수 (지금 덤프에도 항상 있는 것들)
+  // ─────────────────────────────────────────
+
+  /// holding 고유 ID
+  /// 예: hash(assetId|name|shares) 혹은 kw_holding_xxx
+  final String id;
+
+  /// 이 홀딩이 속한 자산
+  /// 예: 부동산 자산에 딸린 지분, 증권/코인 자산 아래 종목 리스트
+  final String assetId;
+
+  /// 표시 이름 (종목명 / 자산명 / 코인심볼 등)
+  final String name;
+
+  /// 수량
+  /// - 주식: 주식수
+  /// - 코인: 토큰 수량(정수화된 값)
+  /// - 부동산 분할지분: 1,2,3... 처럼 들어올 수 있음
+  final int shares;
+
+  // ─────────────────────────────────────────
+  // 2) 선택 (사람별 스냅샷 / 리포트에서만 나오는 애들)
+  // ─────────────────────────────────────────
+
+  /// 이 홀딩이 "사람 기준"으로 나왔을 때만 채운다.
+  /// ex) 해당 종목을 가진 사람 리스트
+  final String? personId;
+
+  /// 평가금액(KRW)
+  /// shares × unitPriceKRW 로 만들어진 값일 수도 있고,
+  /// 신고서에 바로 '가치'가 찍혀 있었을 수도 있음
+  final int? valueKRW;
+
+  /// 단가(KRW) – 원시 신고서엔 잘 안 나오지만
+  /// 코인/증권 실시간 붙일 때 필요해서 자리만 미리 빼둠
+  final int? unitPriceKRW;
+
+  /// 보유 포트폴리오 내 비중 (0~100)
+  final double? pct;
+
+  /// 데이터 출처 설명
+  /// ex) "public_filing_2025", "scraped:realsignal", "manual:admin"
+  final String? source;
+
+  /// 원본 신고서/filing ID (있으면)
+  final String? sourceFilingId;
+
+  /// 이 데이터가 기준으로 삼는 날짜 (날짜만 명시되면 UTC 00:00 으로 올림)
+  final DateTime? asOfDate;
+
+  /// 우리가 이 행을 ingest 한 시각
+  final DateTime? ingestedAt;
+
+  /// 원본 자산의 타입 힌트 (UI가 "증권/코인/부동산지분" 같은 뱃지 달 때 사용)
+  final String? assetTypeHint;
+
+  /// 원본 자산의 detail/address 같은 것 한 줄
+  final String? assetDetailHint;
+
+  /// 원본/수집 시스템 이름
+  final String? sourceSystem;
+
+  const Holding({
+    // 필수
+    required this.id,
+    required this.assetId,
+    required this.name,
+    required this.shares,
+    // 선택
+    this.personId,
+    this.valueKRW,
+    this.unitPriceKRW,
+    this.pct,
+    this.source,
+    this.sourceFilingId,
+    this.asOfDate,
+    this.ingestedAt,
+    this.assetTypeHint,
+    this.assetDetailHint,
+    this.sourceSystem,
+  });
+
+  // ─────────────────────────────────────────
+  // copyWith
+  // ─────────────────────────────────────────
+  Holding copyWith({
+    String? id,
+    String? assetId,
+    String? name,
+    int? shares,
+    String? personId,
+    int? valueKRW,
+    int? unitPriceKRW,
+    double? pct,
+    String? source,
+    String? sourceFilingId,
+    DateTime? asOfDate,
+    DateTime? ingestedAt,
+    String? assetTypeHint,
+    String? assetDetailHint,
+    String? sourceSystem,
+  }) {
+    return Holding(
+      id: id ?? this.id,
+      assetId: assetId ?? this.assetId,
+      name: name ?? this.name,
+      shares: shares ?? this.shares,
+      personId: personId ?? this.personId,
+      valueKRW: valueKRW ?? this.valueKRW,
+      unitPriceKRW: unitPriceKRW ?? this.unitPriceKRW,
+      pct: pct ?? this.pct,
+      source: source ?? this.source,
+      sourceFilingId: sourceFilingId ?? this.sourceFilingId,
+      asOfDate: asOfDate ?? this.asOfDate,
+      ingestedAt: ingestedAt ?? this.ingestedAt,
+      assetTypeHint: assetTypeHint ?? this.assetTypeHint,
+      assetDetailHint: assetDetailHint ?? this.assetDetailHint,
+      sourceSystem: sourceSystem ?? this.sourceSystem,
+    );
+  }
+
+  // ─────────────────────────────────────────
+  // 유효성 체크
+  // ─────────────────────────────────────────
+  bool isValid() {
+    if (id.isEmpty) return false;
+    if (assetId.isEmpty) return false;
+    if (name.isEmpty) return false;
+    if (shares < 0) return false;
+    if (pct != null && (pct! < 0.0 || pct! > 100.0)) return false;
+    return true;
+  }
+
+  // ─────────────────────────────────────────
+  // toMap (Hive/JSON 용)
+  // ─────────────────────────────────────────
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'assetId': assetId,
+      'name': name,
+      'shares': shares,
+      'personId': personId,
+      'valueKRW': valueKRW,
+      'unitPriceKRW': unitPriceKRW,
+      'pct': pct,
+      'source': source,
+      'sourceFilingId': sourceFilingId,
+      'asOfDate': asOfDate?.toUtc().toIso8601String(),
+      'ingestedAt': ingestedAt?.toUtc().toIso8601String(),
+      'assetTypeHint': assetTypeHint,
+      'assetDetailHint': assetDetailHint,
+      'sourceSystem': sourceSystem,
+    };
+  }
+
+  String toJson() => json.encode(toMap());
+
+  // ─────────────────────────────────────────
+  // fromMap (느슨하게)
+  // ─────────────────────────────────────────
+  factory Holding.fromMap(Map<String, dynamic> map) {
+    int? asInt(dynamic v) {
+      if (v == null) return null;
+      if (v is int) return v;
+      if (v is num) return v.toInt();
+      final s = v.toString().replaceAll(',', '').trim();
+      if (s.isEmpty) return null;
+      return int.tryParse(s);
+    }
+
+    double? asDouble(dynamic v) {
+      if (v == null) return null;
+      if (v is double) return v;
+      if (v is num) return v.toDouble();
+      final s = v.toString().replaceAll('%', '').trim();
+      if (s.isEmpty) return null;
+      return double.tryParse(s);
+    }
+
+    DateTime? asDate(dynamic v) {
+      if (v == null) return null;
+      if (v is DateTime) return v.toUtc();
+      if (v is String) {
+        final parsed = DateTime.tryParse(v);
+        if (parsed != null) return parsed.toUtc();
+      }
+      return null;
+    }
+
+    String? asStr(dynamic v) {
+      if (v == null) return null;
+      final s = v.toString().trim();
+      return s.isEmpty ? null : s;
+    }
+
+    // 필수
+    final id = (map['id'] ?? '').toString();
+    final assetId = (map['assetId'] ?? '').toString();
+    final name = (map['name'] ?? '').toString();
+    final shares = asInt(map['shares']) ?? 0;
+
+    return Holding(
+      id: id,
+      assetId: assetId,
+      name: name,
+      shares: shares,
+      personId: asStr(map['personId']),
+      valueKRW: asInt(map['valueKRW']),
+      unitPriceKRW: asInt(map['unitPriceKRW']),
+      pct: asDouble(map['pct']),
+      source: asStr(map['source']),
+      sourceFilingId: asStr(map['sourceFilingId']),
+      asOfDate: asDate(map['asOfDate']),
+      ingestedAt: asDate(map['ingestedAt']),
+      assetTypeHint: asStr(map['assetTypeHint']),
+      assetDetailHint: asStr(map['assetDetailHint']),
+      sourceSystem: asStr(map['sourceSystem']),
+    );
+  }
+
+  factory Holding.fromJson(String s) =>
+      Holding.fromMap(json.decode(s) as Map<String, dynamic>);
+
+  // ─────────────────────────────────────────
+  // 디버그
+  // ─────────────────────────────────────────
+  @override
+  String toString() {
+    return 'Holding('
+        'id: $id, assetId: $assetId, name: $name, shares: $shares, '
+        'personId: $personId, valueKRW: $valueKRW, unitPriceKRW: $unitPriceKRW, '
+        'pct: $pct, source: $source, asOfDate: $asOfDate, '
+        'assetTypeHint: $assetTypeHint'
+        ')';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is Holding &&
+        other.id == id &&
+        other.assetId == assetId &&
+        other.name == name &&
+        other.shares == shares &&
+        other.personId == personId &&
+        other.valueKRW == valueKRW &&
+        other.unitPriceKRW == unitPriceKRW &&
+        other.pct == pct &&
+        other.source == source &&
+        other.sourceFilingId == sourceFilingId &&
+        _dateEq(other.asOfDate, asOfDate) &&
+        _dateEq(other.ingestedAt, ingestedAt) &&
+        other.assetTypeHint == assetTypeHint &&
+        other.assetDetailHint == assetDetailHint &&
+        other.sourceSystem == sourceSystem;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        assetId,
+        name,
+        shares,
+        personId,
+        valueKRW,
+        unitPriceKRW,
+        pct,
+        source,
+        sourceFilingId,
+        asOfDate?.millisecondsSinceEpoch,
+        ingestedAt?.millisecondsSinceEpoch,
+        assetTypeHint,
+        assetDetailHint,
+        sourceSystem,
+      );
+
+  // ─────────────────────────────────────────
+  // 내부 헬퍼
+  // ─────────────────────────────────────────
+  static bool _dateEq(DateTime? a, DateTime? b) {
+    if (a == null && b == null) return true;
+    if (a == null || b == null) return false;
+    return a.millisecondsSinceEpoch == b.millisecondsSinceEpoch;
+  }
+}\n\n// ====== lib/domain/entities/filing.dart ======\n
+// lib/domain/entities/filing.dart
+//
+// Filing과 FilingStub 두 가지를 한 파일에 모은다.
+//
+// ⚠ 매우 중요:
+//
+// - FilingStub
+//   = "공직자 재산신고서" / "신고서 메타" 같은 로컬 Hive filings 박스의 얇은 Row.
+//   = 우리가 ingest할 때 KWLocalDS.bufferParsedRow()에서 넣는 형태랑 1:1.
+//   = 필드: id, personId, registeredDate 가 최소.
+//   = 여기에 우리가 추가로 쓸 periodKey(YYYY 또는 YYYY-MM) 정도만 더해두면
+//     나중에 "2025 신고만 보기" 같은 필터가 죽지 않는다.
+//
+// - Filing
+//   = 뉴스 / 공시 / 리포트 등 '외부 문서 메타데이터'의 리치 엔티티.
+//   = title, source(언론사/기관), url, publishedAt 등 상세 정보가 포함.
+//   = Hive filings 박스와는 스키마가 완전히 다르다.
+//
+// 두 개 혼동 금지.
+//
+// by dorabang 🐸
+
+import 'dart:convert';
+
+/// 재산신고서/등록신고 등 "신고서 메타" 얇은 버전.
+/// Hive `filings` 박스에 저장되는 형태와 1:1로 매칭된다.
+///
+/// 예시 저장 형태:
+/// {
+///   "id": "kw_filing_2024_xxx",
+///   "personId": "kw_person_abc",
+///   "registeredDate": "2024-03-28T00:00:00Z",
+///   "periodKey": "2024",
+///   "datasetVersion": "kwhale-2024-10-29"
+/// }
+class FilingStub {
+  /// 신고서 ID (ingest 에서 내려온 식별자, 보통 hash(personId|date))
+  final String id;
+
+  /// 이 신고서를 낸 사람
+  final String personId;
+
+  /// 실제 신고/제출된 날짜(UTC)
+  final DateTime registeredDate;
+
+  /// 필터용 기간 키
+  /// - 2025년 전체 → "2025"
+  /// - 2025년 3월 → "2025-03"
+  /// 원본에 월이 없으면 연도만 만든다.
+  final String? periodKey;
+
+  /// 이 신고서가 들어있던 데이터셋 버전
+  /// ex) "kwhale-2025-10-29", "gov-open-2024-q2"
+  final String? datasetVersion;
+
+  const FilingStub({
+    required this.id,
+    required this.personId,
+    required this.registeredDate,
+    this.periodKey,
+    this.datasetVersion,
+  });
+
+  FilingStub copyWith({
+    String? id,
+    String? personId,
+    DateTime? registeredDate,
+    String? periodKey,
+    String? datasetVersion,
+  }) {
+    return FilingStub(
+      id: id ?? this.id,
+      personId: personId ?? this.personId,
+      registeredDate: registeredDate ?? this.registeredDate,
+      periodKey: periodKey ?? this.periodKey,
+      datasetVersion: datasetVersion ?? this.datasetVersion,
+    );
+  }
+
+  /// 연도만 같니?
+  bool isSameYear(DateTime other) =>
+      registeredDate.toUtc().year == other.toUtc().year;
+
+  /// "2025" / "2025-03" 이런 포맷으로 키 만들기
+  static String makePeriodKey(DateTime dt, {bool withMonth = false}) {
+    final y = dt.toUtc().year.toString().padLeft(4, '0');
+    if (!withMonth) return y;
+    final m = dt.toUtc().month.toString().padLeft(2, '0');
+    return '$y-$m';
+  }
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'personId': personId,
+        'registeredDate': registeredDate.toUtc().toIso8601String(),
+        if (periodKey != null) 'periodKey': periodKey,
+        if (datasetVersion != null) 'datasetVersion': datasetVersion,
+      };
+
+  factory FilingStub.fromMap(Map<String, dynamic> map) {
+    final registered = switch (map['registeredDate'] ?? map['date']) {
+      DateTime dt => dt.toUtc(),
+      String s =>
+          DateTime.tryParse(s)?.toUtc() ??
+          DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      _ => DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    };
+
+    // periodKey 없으면 여기서 만들어줌 (연도만)
+    final rawPeriod = (map['periodKey'] ?? '').toString().trim();
+    final autoPeriod =
+        rawPeriod.isEmpty ? makePeriodKey(registered, withMonth: false) : null;
+
+    return FilingStub(
+      id: (map['id'] ?? '').toString(),
+      personId: (map['personId'] ?? map['person_id'] ?? '').toString(),
+      registeredDate: registered,
+      periodKey: rawPeriod.isNotEmpty ? rawPeriod : autoPeriod,
+      datasetVersion: (map['datasetVersion'] as String?)?.trim().isEmpty == true
+          ? null
+          : (map['datasetVersion'] as String?),
+    );
+  }
+
+  String toJson() => json.encode(toMap());
+  factory FilingStub.fromJson(String s) =>
+      FilingStub.fromMap(json.decode(s) as Map<String, dynamic>);
+
+  @override
+  String toString() =>
+      'FilingStub(id:$id, personId:$personId, registeredDate:$registeredDate, periodKey:$periodKey)';
+
+  @override
+  bool operator ==(Object o) =>
+      identical(this, o) ||
+      (o is FilingStub &&
+          o.id == id &&
+          o.personId == personId &&
+          o.registeredDate.millisecondsSinceEpoch ==
+              registeredDate.millisecondsSinceEpoch &&
+          o.periodKey == periodKey &&
+          o.datasetVersion == datasetVersion);
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        personId,
+        registeredDate.millisecondsSinceEpoch,
+        periodKey,
+        datasetVersion,
+      );
+}
+
+// ----------------------------------------------------------------------
+// 리치 Filing
+// ----------------------------------------------------------------------
+
+enum FilingType {
+  filing, // 공시/신고(정형 문서)
+  news, // 뉴스(비정형 기사/보도)
+  report, // 리포트/분석 보고서
+  other;
+
+  static FilingType? tryParse(String? v) {
+    if (v == null || v.isEmpty) return null;
+    final key = v.trim().toLowerCase();
+    for (final t in FilingType.values) {
+      if (t.name.toLowerCase() == key) return t;
+    }
+    return null;
+  }
+}
+
+/// Filing (리치 문서 엔티티)
+///
+/// 목적:
+/// - "이 사람이 이런 문서에 등장했다"를 타임라인으로 보여줄 때
+/// - 특정 자산(주식, 부동산, 코인) 관련 기사만 뽑을 때
+/// - 뉴스/공시를 대시보드에 메타만 뿌릴 때
+///
+/// 여기서는 다대다를 기본으로 본다:
+/// - 여러 명이 한 기사에 같이 등장할 수 있고
+/// - 한 기사가 여러 자산에 걸릴 수 있음
+///
+/// ⚠ 관대 모드 (ingest 덤프/하이브 혼합 대응):
+/// - title / source / url 이 없어도 파싱
+/// - publishedAt 이 없으면 registeredDate / createdAt / updatedAt / date / docDate 중
+///   가장 그럴듯한 걸로 대체
+/// - personId / assetId 단일 필드, snake_case 필드도 리스트로 감싸서 수용
+/// - periodKey 없으면 FilingStub 규칙으로 생성
+class Filing {
+  final String id; // 예: 'kw_doc_abc123'
+  final FilingType type; // filing/news/report/other
+
+  /// 문서/기사 제목 (없을 수도 있음 → 빈 문자열 허용)
+  final String title;
+
+  /// 언론사/기관명 (없을 수도 있음)
+  final String source;
+
+  /// 원문 URL (없을 수도 있음)
+  final String url;
+
+  /// 요약(옵션)
+  final String? summary;
+
+  /// 이 문서가 관련된 사람들 (다수)
+  final List<String> personIds;
+
+  /// 이 문서가 관련된 자산들 (다수)
+  final List<String> assetIds;
+
+  /// 태그/카테고리
+  final List<String> tags;
+
+  /// 문서가 세상에 나온 시각
+  final DateTime publishedAt;
+
+  /// 우리가 수집한 시각
+  final DateTime fetchedAt;
+
+  /// 이 리치 Filing 이 어떤 데이터셋/수집 배치에서 왔는지
+  /// (stub 이랑 형 맞추기용)
+  final String? datasetVersion;
+
+  /// 신고서 기준 연/월 키 (stub 과 동일 개념, 있으면 살려둠)
+  final String? periodKey;
+
+  const Filing({
+    required this.id,
+    required this.type,
+    required this.title,
+    required this.source,
+    required this.url,
+    required this.publishedAt,
+    required this.fetchedAt,
+    this.summary,
+    this.personIds = const <String>[],
+    this.assetIds = const <String>[],
+    this.tags = const <String>[],
+    this.datasetVersion,
+    this.periodKey,
+  });
+
+  Filing copyWith({
+    String? id,
+    FilingType? type,
+    String? title,
+    String? source,
+    String? url,
+    String? summary,
+    List<String>? personIds,
+    List<String>? assetIds,
+    List<String>? tags,
+    DateTime? publishedAt,
+    DateTime? fetchedAt,
+    String? datasetVersion,
+    String? periodKey,
+  }) {
+    return Filing(
+      id: id ?? this.id,
+      type: type ?? this.type,
+      title: title ?? this.title,
+      source: source ?? this.source,
+      url: url ?? this.url,
+      summary: summary ?? this.summary,
+      personIds: personIds ?? this.personIds,
+      assetIds: assetIds ?? this.assetIds,
+      tags: tags ?? this.tags,
+      publishedAt: publishedAt ?? this.publishedAt,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      datasetVersion: datasetVersion ?? this.datasetVersion,
+      periodKey: periodKey ?? this.periodKey,
+    );
+  }
+
+  bool isValid() =>
+      id.isNotEmpty &&
+      // 제목/출처/URL 이 비어있어도 허용하지만, 그래도 뭔가 하나는 있어야 한다.
+      (title.isNotEmpty || source.isNotEmpty || url.isNotEmpty);
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'type': type.name,
+        'title': title,
+        'source': source,
+        'url': url,
+        'summary': summary,
+        'personIds': personIds,
+        'assetIds': assetIds,
+        'tags': tags,
+        'publishedAt': publishedAt.toUtc().toIso8601String(),
+        'fetchedAt': fetchedAt.toUtc().toIso8601String(),
+        if (datasetVersion != null) 'datasetVersion': datasetVersion,
+        if (periodKey != null) 'periodKey': periodKey,
+      };
+
+  /// ✅ stub 만 있었을 때도 rich 로 올릴 수 있게 하는 헬퍼
+  factory Filing.fromStub(FilingStub s, {String? fallbackTitle}) {
+    final title = fallbackTitle?.trim().isNotEmpty == true
+        ? fallbackTitle!.trim()
+        : '공직자 재산신고서';
+    return Filing(
+      id: s.id,
+      type: FilingType.filing,
+      title: title,
+      source: '',
+      url: '',
+      publishedAt: s.registeredDate,
+      fetchedAt: s.registeredDate,
+      personIds: <String>[s.personId],
+      assetIds: const <String>[],
+      tags: const <String>[],
+      datasetVersion: s.datasetVersion,
+      periodKey: s.periodKey ?? FilingStub.makePeriodKey(s.registeredDate),
+    );
+  }
+
+  factory Filing.fromMap(Map<String, dynamic> map) {
+    List<String> _list(dynamic v) {
+      if (v is List) {
+        return v
+            .map((e) => e?.toString() ?? '')
+            .where((e) => e.isNotEmpty)
+            .toList(growable: false);
+      }
+      // 구버전에서 단일 personId/assetId 로 오면 여기서 감싼다
+      if (v is String && v.trim().isNotEmpty) {
+        return <String>[v.trim()];
+      }
+      return const <String>[];
+    }
+
+    String? _pickSummary(Map<String, dynamic> m) {
+      const candidates = [
+        'summary',
+        'description',
+        'abstract',
+        'excerpt',
+        'content',
+        'body',
+      ];
+      for (final key in candidates) {
+        final s = (m[key] ?? '').toString().trim();
+        if (s.isNotEmpty) return s;
+      }
+      return null;
+    }
+
+    // 타입은 없으면 other
+    final typeParsed =
+        FilingType.tryParse(map['type']?.toString()) ?? FilingType.other;
+
+    // publishedAt/fetchedAt 관대 파싱
+    // publishedAt 후보들을 한꺼번에 본다
+    DateTime _parseDate(dynamic cand) {
+      switch (cand) {
+        case DateTime dt:
+          return dt.toUtc();
+        case String s when s.trim().isNotEmpty:
+          return DateTime.tryParse(s)?.toUtc() ??
+              DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+        default:
+          return DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+      }
+    }
+
+    final DateTime published = () {
+      final cand = map['publishedAt'] ??
+          map['registeredDate'] ??
+          map['date'] ??
+          map['docDate'];
+      return _parseDate(cand);
+    }();
+
+    final DateTime fetched = () {
+      final cand = map['fetchedAt'] ??
+          map['createdAt'] ??
+          map['updatedAt'] ??
+          map['ts'];
+      if (cand != null) return _parseDate(cand);
+      return published;
+    }();
+
+    // 제목/출처/URL 은 없어도 된다
+    final title = (map['title'] ?? '').toString();
+    final source = (map['source'] ?? '').toString();
+    final url = (map['url'] ?? '').toString();
+
+    // stub 모양이 rich 박스로 들어왔을 때도 살리기
+    final rawPeriod = (map['periodKey'] ?? '').toString().trim();
+    final String? periodKey = rawPeriod.isNotEmpty
+        ? rawPeriod
+        : FilingStub.makePeriodKey(published, withMonth: false);
+
+    final datasetVersion = (map['datasetVersion'] as String?)?.trim().isEmpty ==
+            true
+        ? null
+        : (map['datasetVersion'] as String?);
+
+    return Filing(
+      id: (map['id'] ?? '').toString(),
+      type: typeParsed,
+      title: title,
+      source: source,
+      url: url,
+      summary: _pickSummary(map),
+      // ✅ personId / personIds / person_id 전부 본다
+      personIds: _list(
+        map['personIds'] ?? map['personId'] ?? map['person_id'],
+      ),
+      // ✅ assetId / assetIds / asset_id 전부 본다
+      assetIds: _list(
+        map['assetIds'] ?? map['assetId'] ?? map['asset_id'],
+      ),
+      tags: _list(map['tags']),
+      publishedAt: published,
+      fetchedAt: fetched,
+      datasetVersion: datasetVersion,
+      periodKey: periodKey,
+    );
+  }
+
+  String toJson() => json.encode(toMap());
+  factory Filing.fromJson(String s) =>
+      Filing.fromMap(json.decode(s) as Map<String, dynamic>);
+
+  @override
+  String toString() =>
+      'Filing(id: $id, type: ${type.name}, title: $title, periodKey: $periodKey)';
+
+  @override
+  bool operator ==(Object o) =>
+      identical(this, o) ||
+      (o is Filing &&
+          o.id == id &&
+          o.type == type &&
+          o.title == title &&
+          o.source == source &&
+          o.url == url &&
+          o.summary == summary &&
+          _listEq(o.personIds, personIds) &&
+          _listEq(o.assetIds, assetIds) &&
+          _listEq(o.tags, tags) &&
+          o.publishedAt.millisecondsSinceEpoch ==
+              publishedAt.millisecondsSinceEpoch &&
+          o.fetchedAt.millisecondsSinceEpoch ==
+              fetchedAt.millisecondsSinceEpoch &&
+          o.datasetVersion == datasetVersion &&
+          o.periodKey == periodKey);
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        type,
+        title,
+        source,
+        url,
+        summary,
+        _listHash(personIds),
+        _listHash(assetIds),
+        _listHash(tags),
+        publishedAt.millisecondsSinceEpoch,
+        fetchedAt.millisecondsSinceEpoch,
+        datasetVersion,
+        periodKey,
+      );
+
+  // helpers
+  static bool _listEq(List a, List b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  static int _listHash(List l) {
+    var h = 0;
+    for (final e in l) {
+      h = Object.hash(h, e);
+    }
+    return h;
+  }
+}
+\n\n// ====== lib/domain/entities/person.dart ======\n
+// lib/domain/entities/person.dart
+//
+// Person (엔티티)
+// - 고위 인물 기본 스키마 (확장 가능)
+// - 현재 로컬 인제스트(KWLocalDS)에서 저장하는 얇은 형태(id,name,org,title)
+//   + 우리가 향후 쓸 풍부한 메타(aliases, roles, netWorthKRW 등)를 포함.
+// - fromMap()은 둘 다 흡수 가능하게 방어적으로 파싱한다.
+
+import 'dart:convert';
+
+class Person {
+  /// kw_person_<hash> 같은 해시 ID
+  final String id;
+
+  /// 사람 이름 (표시명)
+  final String name;
+
+  /// 소속/기관/회사/정당 등
+  final String? org;
+
+  /// 직함/직위 (KWLocalDS가 넣는 'title')
+  final String? title;
+
+  /// 별칭/병기명/영문명 등
+  final List<String> aliases;
+
+  /// 역할/직군 태그 (예: '국회의원','기업인','연예인'…)
+  final List<String> roles;
+
+  /// 추정 순자산(원화). 없으면 null
+  final int? netWorthKRW;
+
+  /// UI 프리뷰용: 상위 보유자산 ID 일부만 담아둘 수도 있음
+  final List<String> topHoldingsPreview;
+
+  /// 최종 갱신 시각(UTC). 맵에 없으면 epoch(1970...)으로 세팅
+  final DateTime updatedAt;
+
+  // ─────────────────────────────
+  // 추가: 우리 앱에서만 쓰는 확장 메타
+  // ─────────────────────────────
+
+  /// 이 사람이 주로 속한 지역/행정구역 힌트 (검색/필터용)
+  /// 예: "서울특별시 강남구"
+  final String? regionHint;
+
+  /// 이 사람이 신고한 최신 신고 시점 (ex. "2025-00")
+  /// Asset 쪽 declaredPeriod와 맞물리는 필드
+  final String? latestDeclaredPeriod;
+
+  /// 이 사람이 가진 자산 레코드 수 (asset count)
+  /// 빠른 정렬/필터용. 없으면 null
+  final int? assetCount;
+
+  const Person({
+    required this.id,
+    required this.name,
+    required this.updatedAt,
+    this.org,
+    this.title,
+    this.aliases = const <String>[],
+    this.roles = const <String>[],
+    this.netWorthKRW,
+    this.topHoldingsPreview = const <String>[],
+    this.regionHint,
+    this.latestDeclaredPeriod,
+    this.assetCount,
+  });
+
+  Person copyWith({
+    String? id,
+    String? name,
+    String? org,
+    String? title,
+    List<String>? aliases,
+    List<String>? roles,
+    int? netWorthKRW,
+    List<String>? topHoldingsPreview,
+    DateTime? updatedAt,
+    String? regionHint,
+    String? latestDeclaredPeriod,
+    int? assetCount,
+  }) {
+    return Person(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      org: org ?? this.org,
+      title: title ?? this.title,
+      aliases: aliases ?? this.aliases,
+      roles: roles ?? this.roles,
+      netWorthKRW: netWorthKRW ?? this.netWorthKRW,
+      topHoldingsPreview: topHoldingsPreview ?? this.topHoldingsPreview,
+      updatedAt: updatedAt ?? this.updatedAt,
+      regionHint: regionHint ?? this.regionHint,
+      latestDeclaredPeriod: latestDeclaredPeriod ?? this.latestDeclaredPeriod,
+      assetCount: assetCount ?? this.assetCount,
+    );
+  }
+
+  bool isValid() => id.isNotEmpty && name.isNotEmpty;
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'name': name,
+        'org': org,
+        'title': title,
+        'aliases': aliases,
+        'roles': roles,
+        'netWorthKRW': netWorthKRW,
+        'topHoldingsPreview': topHoldingsPreview,
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+        // 새 필드들
+        'regionHint': regionHint,
+        'latestDeclaredPeriod': latestDeclaredPeriod,
+        'assetCount': assetCount,
+      };
+
+  String toJson() => json.encode(toMap());
+
+  factory Person.fromMap(Map<String, dynamic> map) {
+    // ────────── 공용 헬퍼 ──────────
+    String? cleanStr(dynamic v) {
+      if (v == null) return null;
+      final s = v.toString().trim();
+      return s.isEmpty ? null : s;
+    }
+
+    List<String> asStringList(dynamic v) {
+      if (v == null) return const <String>[];
+
+      // 리스트로 온 경우
+      if (v is List) {
+        return v
+            .map((e) => e?.toString() ?? '')
+            .where((s) => s.isNotEmpty)
+            .toList(growable: false);
+      }
+
+      // 콤마로 이어진 문자열로 온 경우
+      final s = v.toString().trim();
+      if (s.isEmpty) return const <String>[];
+      if (s.contains(',')) {
+        return s
+            .split(',')
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList(growable: false);
+      }
+
+      return <String>[s];
+    }
+
+    int? asInt(dynamic v) {
+      if (v == null) return null;
+      if (v is int) return v;
+      if (v is num) return v.toInt();
+      final s = v.toString().trim();
+      if (s.isEmpty) return null;
+      return int.tryParse(s);
+    }
+
+    /// assetCount 네이밍 변종 흡수
+    /// 우선순위: assetCount → assetsCount → asset_count → assets_count
+    ///           → holdingCount → holdingsCount → holdings_count
+    int? parseAssetCount(Map<String, dynamic> m) {
+      const candidates = [
+        'assetCount',
+        'assetsCount',
+        'asset_count',
+        'assets_count',
+        'holdingCount',
+        'holdingsCount',
+        'holdings_count',
+      ];
+      for (final key in candidates) {
+        if (m.containsKey(key)) {
+          final v = m[key];
+          final parsed = asInt(v);
+          if (parsed != null) return parsed;
+        }
+      }
+      return null;
+    }
+
+    /// updatedAt 변종 파서
+    DateTime parseUpdatedAt(Map<String, dynamic> m) {
+      final candidates = [
+        'updatedAt',
+        'updated_at',
+        'lastUpdated',
+        'lastUpdatedAt',
+      ];
+      for (final key in candidates) {
+        if (!m.containsKey(key)) continue;
+        final v = m[key];
+        if (v is DateTime) return v.toUtc();
+        if (v is String) {
+          final parsed = DateTime.tryParse(v)?.toUtc();
+          if (parsed != null) return parsed;
+        }
+      }
+      return DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+    }
+
+    // ────────── 실제 필드 파싱 ──────────
+
+    // id / name 은 필수
+    final id = (map['id'] ?? '').toString();
+    final name = (map['name'] ?? '').toString();
+
+    // org 변종: org / organization / orgName
+    final org = cleanStr(
+      map['org'] ?? map['organization'] ?? map['orgName'],
+    );
+
+    // title 변종: title / position / jobTitle
+    final title = cleanStr(
+      map['title'] ?? map['position'] ?? map['jobTitle'],
+    );
+
+    // aliases 변종: aliases / personAliases / altNames / aka / akaList
+    final aliases = asStringList(
+      map['aliases'] ??
+          map['personAliases'] ??
+          map['altNames'] ??
+          map['aka'] ??
+          map['akaList'],
+    );
+
+    // roles 변종: roles / roleTags / personRoles / tags
+    final roles = asStringList(
+      map['roles'] ??
+          map['roleTags'] ??
+          map['personRoles'] ??
+          map['tags'],
+    );
+
+    // topHoldingsPreview 는 없어도 됨
+    final topHoldingsPreview = asStringList(map['topHoldingsPreview']);
+
+    return Person(
+      id: id,
+      name: name,
+      org: org,
+      title: title,
+      aliases: aliases,
+      roles: roles,
+      netWorthKRW: asInt(map['netWorthKRW']),
+      topHoldingsPreview: topHoldingsPreview,
+      updatedAt: parseUpdatedAt(map),
+      // 새 필드들 (없으면 null로 흡수)
+      regionHint: cleanStr(map['regionHint']),
+      latestDeclaredPeriod: cleanStr(map['latestDeclaredPeriod']),
+      // ✅ 여기서 변종 키들 흡수
+      assetCount: parseAssetCount(map),
+    );
+  }
+
+  factory Person.fromJson(String source) =>
+      Person.fromMap(json.decode(source) as Map<String, dynamic>);
+
+  @override
+  String toString() =>
+      'Person(id:$id, name:$name, org:$org, title:$title, region:$regionHint)';
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+
+    bool listEq(List a, List b) {
+      if (a.length != b.length) return false;
+      for (var i = 0; i < a.length; i++) {
+        if (a[i] != b[i]) return false;
+      }
+      return true;
+    }
+
+    return other is Person &&
+        other.id == id &&
+        other.name == name &&
+        other.org == org &&
+        other.title == title &&
+        listEq(other.aliases, aliases) &&
+        listEq(other.roles, roles) &&
+        other.netWorthKRW == netWorthKRW &&
+        listEq(other.topHoldingsPreview, topHoldingsPreview) &&
+        other.regionHint == regionHint &&
+        other.latestDeclaredPeriod == latestDeclaredPeriod &&
+        other.assetCount == assetCount &&
+        other.updatedAt.millisecondsSinceEpoch ==
+            updatedAt.millisecondsSinceEpoch;
+  }
+
+  @override
+  int get hashCode {
+    int listHash(List l) {
+      var h = 0;
+      for (final e in l) {
+        h = Object.hash(h, e);
+      }
+      return h;
+    }
+
+    return Object.hash(
+      id,
+      name,
+      org,
+      title,
+      listHash(aliases),
+      listHash(roles),
+      netWorthKRW,
+      listHash(topHoldingsPreview),
+      regionHint,
+      latestDeclaredPeriod,
+      assetCount,
+      updatedAt.millisecondsSinceEpoch,
+    );
+  }
+}

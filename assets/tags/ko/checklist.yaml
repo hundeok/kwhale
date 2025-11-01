@@ -1,0 +1,10 @@
+version: 1
+pack_id: checklist_ko_v1
+locale: ko
+tags:
+  custom:
+    - { id: "custom:check:plan_written", text: "플랜 서술 완료", weight: 70, group: "checklist" }
+    - { id: "custom:check:risk_defined", text: "리스크/스탑 정의", weight: 80, group: "checklist", quickpick: true }
+    - { id: "custom:check:rr_ok", text: "R/R 적정 확인", weight: 74, group: "checklist" }
+    - { id: "custom:check:sizing_ok", text: "사이징 점검", weight: 72, group: "checklist" }
+    - { id: "custom:check:news_scan", text: "뉴스/이벤트 스캔", weight: 66, group: "checklist" }

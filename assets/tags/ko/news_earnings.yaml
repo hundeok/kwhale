@@ -1,0 +1,15 @@
+version: 1
+pack_id: news_earnings_ko_v1
+locale: ko
+tags:
+  situation:
+    - { id: "situation:news:guidance_up", text: "가이던스 상향", weight: 66, group: "news" }
+    - { id: "situation:news:guidance_down", text: "가이던스 하향", weight: 66, group: "news" }
+    - { id: "situation:earnings:beat", text: "실적 서프라이즈", weight: 70, group: "earnings" }
+    - { id: "situation:earnings:miss", text: "실적 미스", weight: 68, group: "earnings" }
+    - { id: "situation:event:product_launch", text: "신제품/서비스 이슈", weight: 60, group: "news" }
+  thesis:
+    - { id: "thesis:news:fad_risk", text: "단발성 재료 리스크", weight: 60, group: "news" }
+  action:
+    - { id: "action:news:trade_opening_vol", text: "오프닝 변동성만 활용", weight: 62, group: "entry" }
+    - { id: "action:news:fade_spike", text: "급등 피크 페이드", weight: 64, group: "exit" }

@@ -1,0 +1,14 @@
+version: 1
+pack_id: review_psych_ko_v1
+locale: ko
+tags:
+  psychology:
+    - { id: "psych:review:stuck_to_plan", text: "플랜 준수", weight: 76, group: "review" }
+    - { id: "psych:review:impulse_trade", text: "충동 매매 반성", weight: 82, group: "review" }
+    - { id: "psych:review:too_late_entry", text: "진입 지연 아쉬움", weight: 70, group: "review" }
+    - { id: "psych:review:premature_exit", text: "조기 청산 아쉬움", weight: 70, group: "review" }
+    - { id: "psych:state:focused", text: "집중 잘됨", weight: 66, group: "discipline" }
+  custom:
+    - { id: "meta:note:todo_tomorrow", text: "내일 체크할 것", weight: 68, group: "meta" }
+    - { id: "meta:review:good", text: "오늘 잘한 점", weight: 64, group: "review" }
+    - { id: "meta:review:bad", text: "아쉬운 점 회고", weight: 64, group: "review" }

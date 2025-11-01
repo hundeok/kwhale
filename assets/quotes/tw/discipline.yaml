@@ -1,0 +1,34 @@
+version: 1
+pack_id: headerquotes_discipline_zh_tw
+locale: zh-tw
+quotes:
+  - { id: "discipline:rules:follow_your_rules", text: "遵守規則者勝。", author: "", weight: 95, tags: [discipline, rule] }
+  - { id: "discipline:consistency:keep_showing_up", text: "每天出現就是一種實力。", author: "", weight: 94, tags: [discipline, consistency] }
+  - { id: "discipline:focus:protect_mornings", text: "守護清晨的黃金時間。", author: "", weight: 93, tags: [discipline, routine] }
+  - { id: "discipline:routine:win_the_day", text: "贏下今天，就贏下人生。", author: "", weight: 92, tags: [discipline, routine] }
+  - { id: "discipline:decision:systems_over_willpower", text: "系統優於意志力。", author: "", weight: 92, tags: [discipline, systems] }
+  - { id: "discipline:emotion:pause_before_action", text: "行動前先暫停。", author: "", weight: 91, tags: [discipline, emotion] }
+  - { id: "discipline:limits:respect_your_limits", text: "尊重你的極限。", author: "", weight: 90, tags: [discipline, limits] }
+  - { id: "discipline:inputs:control_inputs", text: "控制輸入，改變輸出。", author: "", weight: 90, tags: [discipline, inputs] }
+  - { id: "discipline:consistency:never_break_chain", text: "不要打破鏈條。", author: "", weight: 90, tags: [discipline, streak] }
+  - { id: "discipline:plan:plan_tomorrow_tonight", text: "今晚就規劃明天。", author: "", weight: 89, tags: [discipline, planning] }
+  - { id: "discipline:priority:one_important_thing", text: "每天一件重要的事。", author: "", weight: 89, tags: [discipline, priority] }
+  - { id: "discipline:habits:identity_first", text: "習慣始於身分認同。", author: "", weight: 88, tags: [discipline, habits] }
+  - { id: "discipline:friction:add_good_friction", text: "為壞習慣增加阻力。", author: "", weight: 88, tags: [discipline, behavior] }
+  - { id: "discipline:friction:remove_bad_friction", text: "為好習慣掃除障礙。", author: "", weight: 88, tags: [discipline, behavior] }
+  - { id: "discipline:review:inspect_what_you_expect", text: "檢查你所期望的。", author: "", weight: 87, tags: [discipline, review] }
+  - { id: "discipline:energy:sleep_is_strategy", text: "睡眠是一種策略。", author: "", weight: 87, tags: [discipline, energy] }
+  - { id: "discipline:guard:fight_distractions", text: "對抗分心。", author: "", weight: 86, tags: [discipline, focus] }
+  - { id: "discipline:defaults:make_good_defaults", text: "好的預設值能培養好習慣。", author: "", weight: 86, tags: [discipline, defaults] }
+  - { id: "discipline:pace:slow_is_smooth", text: "慢即是穩。", author: "", weight: 86, tags: [discipline, pacing] }
+  - { id: "discipline:ownership:own_the_day", text: "主宰你的一天。", author: "", weight: 85, tags: [discipline, ownership] }
+  - { id: "discipline:resolve:do_it_especially_when", text: "越不想做，越要去做。", author: "", weight: 85, tags: [discipline, resolve] }
+  - { id: "discipline:boundaries:protect_schedule", text: "為你的日程劃定界線。", author: "", weight: 84, tags: [discipline, boundaries] }
+  - { id: "discipline:compounding:tiny_daily_edge", text: "微小的每日優勢會複利增長。", author: "", weight: 84, tags: [discipline, compounding] }
+  - { id: "discipline:attention:where_attention_goes", text: "注意力流向哪裡，哪裡就會成長。", author: "", weight: 84, tags: [discipline, attention] }
+  - { id: "discipline:checklist:checklists_reduce_errors", text: "清單減少錯誤。", author: "", weight: 83, tags: [discipline, checklist] }
+  - { id: "discipline:trigger:use_if_then_plans", text: "使用「如果-那麼」計畫。", author: "", weight: 83, tags: [discipline, planning] }
+  - { id: "discipline:tracking:track_to_improve", text: "記錄以求改進。", author: "", weight: 83, tags: [discipline, tracking] }
+  - { id: "discipline:ego:humility_keeps_learning", text: "謙遜使人不斷學習。", author: "", weight: 82, tags: [discipline, ego] }
+  - { id: "discipline:reset:restart_quickly", text: "如果失敗，迅速重啟。", author: "", weight: 82, tags: [discipline, reset] }
+  - { id: "discipline:finish:done_is_habit", text: "完成也是一種習慣。", author: "", weight: 82, tags: [discipline, finish] }

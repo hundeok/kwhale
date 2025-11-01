@@ -1,0 +1,34 @@
+version: 1
+pack_id: headerquotes_discipline_ja
+locale: ja
+quotes:
+  - { id: "discipline:rules:follow_your_rules", text: "ルールを守る者が勝つ。", author: "", weight: 95, tags: [discipline, rule] }
+  - { id: "discipline:consistency:keep_showing_up", text: "毎日顔を出すことが実力だ。", author: "", weight: 94, tags: [discipline, consistency] }
+  - { id: "discipline:focus:protect_mornings", text: "朝のゴールデンタイムを守れ。", author: "", weight: 93, tags: [discipline, routine] }
+  - { id: "discipline:routine:win_the_day", text: "一日に勝てば、人生に勝つ。", author: "", weight: 92, tags: [discipline, routine] }
+  - { id: "discipline:decision:systems_over_willpower", text: "意志力よりシステム。", author: "", weight: 92, tags: [discipline, systems] }
+  - { id: "discipline:emotion:pause_before_action", text: "行動の前に一息。", author: "", weight: 91, tags: [discipline, emotion] }
+  - { id: "discipline:limits:respect_your_limits", text: "限界を尊重せよ。", author: "", weight: 90, tags: [discipline, limits] }
+  - { id: "discipline:inputs:control_inputs", text: "入力を制すれば、結果が変わる。", author: "", weight: 90, tags: [discipline, inputs] }
+  - { id: "discipline:consistency:never_break_chain", text: "連鎖を断ち切るな。", author: "", weight: 90, tags: [discipline, streak] }
+  - { id: "discipline:plan:plan_tomorrow_tonight", text: "明日は今夜設計せよ。", author: "", weight: 89, tags: [discipline, planning] }
+  - { id: "discipline:priority:one_important_thing", text: "一日に重要なこと一つ。", author: "", weight: 89, tags: [discipline, priority] }
+  - { id: "discipline:habits:identity_first", text: "習慣はアイデンティティから始まる。", author: "", weight: 88, tags: [discipline, habits] }
+  - { id: "discipline:friction:add_good_friction", text: "悪い習慣には摩擦を加えよ。", author: "", weight: 88, tags: [discipline, behavior] }
+  - { id: "discipline:friction:remove_bad_friction", text: "良い習慣からは摩擦を取り除け。", author: "", weight: 88, tags: [discipline, behavior] }
+  - { id: "discipline:review:inspect_what_you_expect", text: "期待するなら点検せよ。", author: "", weight: 87, tags: [discipline, review] }
+  - { id: "discipline:energy:sleep_is_strategy", text: "睡眠は戦略だ。", author: "", weight: 87, tags: [discipline, energy] }
+  - { id: "discipline:guard:fight_distractions", text: "注意散漫と戦え。", author: "", weight: 86, tags: [discipline, focus] }
+  - { id: "discipline:defaults:make_good_defaults", text: "良いデフォルトが良い習慣を作る。", author: "", weight: 86, tags: [discipline, defaults] }
+  - { id: "discipline:pace:slow_is_smooth", text: "ゆっくりは滑らかだ。", author: "", weight: 86, tags: [discipline, pacing] }
+  - { id: "discipline:ownership:own_the_day", text: "一日を自分のものにせよ。", author: "", weight: 85, tags: [discipline, ownership] }
+  - { id: "discipline:resolve:do_it_especially_when", text: "特にやりたくない時にやれ。", author: "", weight: 85, tags: [discipline, resolve] }
+  - { id: "discipline:boundaries:protect_schedule", text: "スケジュールに境界線を引け。", author: "", weight: 84, tags: [discipline, boundaries] }
+  - { id: "discipline:compounding:tiny_daily_edge", text: "日々の小さなエッジが積み重なる。", author: "", weight: 84, tags: [discipline, compounding] }
+  - { id: "discipline:attention:where_attention_goes", text: "注意が向くものが成長する。", author: "", weight: 84, tags: [discipline, attention] }
+  - { id: "discipline:checklist:checklists_reduce_errors", text: "チェックリストがミスを減らす。", author: "", weight: 83, tags: [discipline, checklist] }
+  - { id: "discipline:trigger:use_if_then_plans", text: "IF-THENプランを使え。", author: "", weight: 83, tags: [discipline, planning] }
+  - { id: "discipline:tracking:track_to_improve", text: "記録すれば改善される。", author: "", weight: 83, tags: [discipline, tracking] }
+  - { id: "discipline:ego:humility_keeps_learning", text: "謙虚さが学びを守る。", author: "", weight: 82, tags: [discipline, ego] }
+  - { id: "discipline:reset:restart_quickly", text: "崩れたらすぐに再開せよ。", author: "", weight: 82, tags: [discipline, reset] }
+  - { id: "discipline:finish:done_is_habit", text: "やり遂げることも習慣だ。", author: "", weight: 82, tags: [discipline, finish] }

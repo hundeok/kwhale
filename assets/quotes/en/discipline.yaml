@@ -1,0 +1,34 @@
+version: 1
+pack_id: headerquotes_discipline_en
+locale: en
+quotes:
+  - { id: "discipline:rules:follow_your_rules", text: "The one who sticks to the rules wins.", author: "", weight: 95, tags: [discipline, rule] }
+  - { id: "discipline:consistency:keep_showing_up", text: "Showing up every day is a skill.", author: "", weight: 94, tags: [discipline, consistency] }
+  - { id: "discipline:focus:protect_mornings", text: "Protect your golden morning hours.", author: "", weight: 93, tags: [discipline, routine] }
+  - { id: "discipline:routine:win_the_day", text: "Win the day, win your life.", author: "", weight: 92, tags: [discipline, routine] }
+  - { id: "discipline:decision:systems_over_willpower", text: "Systems over willpower.", author: "", weight: 92, tags: [discipline, systems] }
+  - { id: "discipline:emotion:pause_before_action", text: "Pause before you act.", author: "", weight: 91, tags: [discipline, emotion] }
+  - { id: "discipline:limits:respect_your_limits", text: "Respect your limits.", author: "", weight: 90, tags: [discipline, limits] }
+  - { id: "discipline:inputs:control_inputs", text: "Control your inputs to change your outputs.", author: "", weight: 90, tags: [discipline, inputs] }
+  - { id: "discipline:consistency:never_break_chain", text: "Don't break the chain.", author: "", weight: 90, tags: [discipline, streak] }
+  - { id: "discipline:plan:plan_tomorrow_tonight", text: "Design tomorrow tonight.", author: "", weight: 89, tags: [discipline, planning] }
+  - { id: "discipline:priority:one_important_thing", text: "One important thing per day.", author: "", weight: 89, tags: [discipline, priority] }
+  - { id: "discipline:habits:identity_first", text: "Habits start with identity.", author: "", weight: 88, tags: [discipline, habits] }
+  - { id: "discipline:friction:add_good_friction", text: "Add friction to bad habits.", author: "", weight: 88, tags: [discipline, behavior] }
+  - { id: "discipline:friction:remove_bad_friction", text: "Remove friction from good habits.", author: "", weight: 88, tags: [discipline, behavior] }
+  - { id: "discipline:review:inspect_what_you_expect", text: "Inspect what you expect.", author: "", weight: 87, tags: [discipline, review] }
+  - { id: "discipline:energy:sleep_is_strategy", text: "Sleep is a strategy.", author: "", weight: 87, tags: [discipline, energy] }
+  - { id: "discipline:guard:fight_distractions", text: "Fight distractions.", author: "", weight: 86, tags: [discipline, focus] }
+  - { id: "discipline:defaults:make_good_defaults", text: "Good defaults build good habits.", author: "", weight: 86, tags: [discipline, defaults] }
+  - { id: "discipline:pace:slow_is_smooth", text: "Slow is smooth.", author: "", weight: 86, tags: [discipline, pacing] }
+  - { id: "discipline:ownership:own_the_day", text: "Own the day.", author: "", weight: 85, tags: [discipline, ownership] }
+  - { id: "discipline:resolve:do_it_especially_when", text: "Do it, especially when you don't feel like it.", author: "", weight: 85, tags: [discipline, resolve] }
+  - { id: "discipline:boundaries:protect_schedule", text: "Set boundaries for your schedule.", author: "", weight: 84, tags: [discipline, boundaries] }
+  - { id: "discipline:compounding:tiny_daily_edge", text: "A tiny daily edge compounds.", author: "", weight: 84, tags: [discipline, compounding] }
+  - { id: "discipline:attention:where_attention_goes", text: "What gets your attention grows.", author: "", weight: 84, tags: [discipline, attention] }
+  - { id: "discipline:checklist:checklists_reduce_errors", text: "Checklists reduce errors.", author: "", weight: 83, tags: [discipline, checklist] }
+  - { id: "discipline:trigger:use_if_then_plans", text: "Use IF-THEN plans.", author: "", weight: 83, tags: [discipline, planning] }
+  - { id: "discipline:tracking:track_to_improve", text: "Track to improve.", author: "", weight: 83, tags: [discipline, tracking] }
+  - { id: "discipline:ego:humility_keeps_learning", text: "Humility protects learning.", author: "", weight: 82, tags: [discipline, ego] }
+  - { id: "discipline:reset:restart_quickly", text: "If you fall, restart quickly.", author: "", weight: 82, tags: [discipline, reset] }
+  - { id: "discipline:finish:done_is_habit", text: "Finishing is also a habit.", author: "", weight: 82, tags: [discipline, finish] }

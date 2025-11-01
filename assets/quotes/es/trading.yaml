@@ -1,0 +1,34 @@
+version: 1
+pack_id: headerquotes_trading_es
+locale: es
+quotes:
+  - { id: "trading:plan:plan_the_trade", text: "Planifica la operación, opera el plan.", author: "", weight: 95, tags: [trading, planning] }
+  - { id: "trading:risk:survive_first", text: "Sobrevive primero.", author: "", weight: 94, tags: [trading, risk] }
+  - { id: "trading:edge:trade_your_edge", text: "Opera tu ventaja, no la de otros.", author: "", weight: 93, tags: [trading, edge] }
+  - { id: "trading:setup:only_high_quality", text: "Opera solo configuraciones de alta calidad.", author: "", weight: 92, tags: [trading, setup] }
+  - { id: "trading:execution:wait_for_signal", text: "Espera la señal.", author: "", weight: 92, tags: [trading, execution] }
+  - { id: "trading:risk:cut_losses_fast", text: "Corta las pérdidas rápido, sin dudar.", author: "", weight: 91, tags: [trading, risk] }
+  - { id: "trading:let:let_winners_run", text: "Deja correr a tus ganadores.", author: "", weight: 91, tags: [trading, trend] }
+  - { id: "trading:sizing:size_is_edge", text: "El tamaño de la posición es tu ventaja.", author: "", weight: 90, tags: [trading, sizing] }
+  - { id: "trading:journal:journal_builds_alpha", text: "El diario construye el alfa.", author: "", weight: 90, tags: [trading, journal] }
+  - { id: "trading:discipline:trade_less_better", text: "Opera menos, opera mejor.", author: "", weight: 90, tags: [trading, discipline] }
+  - { id: "trading:liquidity:respect_liquidity", text: "Respeta la liquidez.", author: "", weight: 89, tags: [trading, liquidity] }
+  - { id: "trading:trend:ride_the_trend", text: "Tendencia sobre predicción.", author: "", weight: 89, tags: [trading, trend] }
+  - { id: "trading:news:beware_news", text: "No te dejes llevar por las noticias.", author: "", weight: 89, tags: [trading, news] }
+  - { id: "trading:setup:avoid_meh_setups", text: "Rechaza las configuraciones mediocres.", author: "", weight: 88, tags: [trading, setup] }
+  - { id: "trading:risk:respect_volatility", text: "No olvides la volatilidad.", author: "", weight: 88, tags: [trading, volatility] }
+  - { id: "trading:review:one_change_each_cycle", text: "Cambia solo una cosa a la vez.", author: "", weight: 88, tags: [trading, review] }
+  - { id: "trading:execution:never_chase", text: "Nunca persigas una operación.", author: "", weight: 87, tags: [trading, execution] }
+  - { id: "trading:patience:cash_is_position", text: "El efectivo también es una posición.", author: "", weight: 87, tags: [trading, patience] }
+  - { id: "trading:macro:respect_regime_change", text: "Respeta los cambios de régimen.", author: "", weight: 87, tags: [trading, macro] }
+  - { id: "trading:setup:trade_your_playbook", text: "Ejecuta solo tu libro de jugadas.", author: "", weight: 87, tags: [trading, setup] }
+  - { id: "trading:process:process_over_outcome", text: "Proceso sobre resultado.", author: "", weight: 86, tags: [trading, process] }
+  - { id: "trading:review:tag_trades", text: "Etiqueta tus operaciones.", author: "", weight: 86, tags: [trading, review] }
+  - { id: "trading:emotion:trade_calm", text: "La calma es una ventaja.", author: "", weight: 86, tags: [trading, emotion] }
+  - { id: "trading:prep:prepare_when_calm", text: "Prepárate durante la calma.", author: "", weight: 86, tags: [trading, prep] }
+  - { id: "trading:risk:position_size_by_risk", text: "Dimensiona según el riesgo.", author: "", weight: 85, tags: [trading, sizing] }
+  - { id: "trading:edge:know_your_numbers", text: "Tus números son tu ventaja.", author: "", weight: 85, tags: [trading, stats] }
+  - { id: "trading:setup:entry_exit_defined", text: "Define primero la entrada y la salida.", author: "", weight: 85, tags: [trading, setup] }
+  - { id: "trading:risk:risk_is_price", text: "El riesgo es el precio de la matrícula.", author: "", weight: 85, tags: [trading, risk] }
+  - { id: "trading:liquidity:avoid_illiquid", text: "La iliquidez es un riesgo.", author: "", weight: 84, tags: [trading, liquidity] }
+  - { id: "trading:review:postmortem_culture", text: "Los análisis post-mortem impulsan el crecimiento.", author: "", weight: 84, tags: [trading, review] }
